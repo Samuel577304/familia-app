@@ -20,7 +20,12 @@ export const live: Backend = {
     if (!data.session) must(await sb.auth.signInAnonymously());
     return must(await sb.rpc('is_family')) as boolean;
   },
-  async joinFamily(code) { return must(await sb.rpc('join_family', { code })) as boolean; },
+  async joinFamily(code) {
+    const ok = must(await sb.rpc('join_family', { code })) as boolean;
+    // o tempo real só passa a receber os dados da família numa conexão nova
+    if (ok) location.reload();
+    return ok;
+  },
 
   async members() { return must(await sb.from('members').select('id,name,color,emoji,theme,sort').order('sort')); },
   async updateMember(id, patch) { must(await sb.from('members').update(patch).eq('id', id)); },
