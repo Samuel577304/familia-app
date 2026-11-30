@@ -18,13 +18,27 @@ export const live: Backend = {
   mode: 'live',
   async start() {
     const { data } = await sb.auth.getSession();
-    if (!data.session) must(await sb.auth.signInAnonymously());
+    if (data.session) {
+      // a sessão guardada pode ser de um usuário que não existe mais (ex.: aparelho removido)
+      const { data: u, error } = await sb.auth.getUser();
+      // só descarta com resposta 4xx do servidor (usuário apagado/token inválido); sem internet, mantém
+      const gone = error ? (error.status ?? 0) >= 400 && (error.status ?? 0) < 500 : !u.user;
+      if (gone) await sb.auth.signOut({ scope: 'local' });
+    }
+    if (!(await sb.auth.getSession()).data.session) must(await sb.auth.signInAnonymously());
     const fam = must(await sb.rpc('is_family')) as boolean;
     if (fam) sb.rpc('touch_device', { label: deviceLabel() }).then(() => {});
     return fam;
   },
   async joinFamily(code) {
-    const ok = must(await sb.rpc('join_family', { code })) as boolean;
+    let r = await sb.rpc('join_family', { code });
+    if (r.error?.message.includes('sessão deste aparelho expirou')) {
+      // usuário anônimo apagado no meio do caminho: cria outro e tenta de novo
+      await sb.auth.signOut({ scope: 'local' });
+      must(await sb.auth.signInAnonymously());
+      r = await sb.rpc('join_family', { code });
+    }
+    const ok = must(r) as boolean;
     // o tempo real só passa a receber os dados da família numa conexão nova
     if (ok) location.reload();
     return ok;
