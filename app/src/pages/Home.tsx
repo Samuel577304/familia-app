@@ -5,6 +5,7 @@ import {
 import { arrowUpCircle, cart, checkmarkCircle, checkmarkDoneCircle, listCircle, wallet } from 'ionicons/icons';
 import { useState } from 'react';
 import { Avatar } from '../components/Avatar';
+import { InstallCard } from '../components/InstallCard';
 import { api } from '../lib/api';
 import { dueLabel, money, monthRange, timeAgo } from '../lib/format';
 import { useFamily, useLive } from '../lib/store';
@@ -49,6 +50,8 @@ export default function Home() {
             <span className="bubble" style={{ background: 'var(--sys-orange)' }}><IonIcon icon={cart} /></span>Compra
           </button>
         </div>
+
+        <InstallCard />
 
         <IonListHeader className="big"><IonLabel>Este mês</IonLabel></IonListHeader>
         <div className="stats">

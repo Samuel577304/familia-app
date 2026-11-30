@@ -100,7 +100,7 @@ export default function App() {
   else if (!meId || !members.some((m) => m.id === meId)) body = <PickPage members={members} onPick={setPinFor} />;
   else body = (
     <FamilyProvider meId={meId} members={members} onSwitch={switchPerson} openSheet={setSheet}>
-      <IonReactRouter><Tabs /></IonReactRouter>
+      <IonReactRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}><Tabs /></IonReactRouter>
       <GlobalSheets sheet={sheet} close={closeSheet} />
     </FamilyProvider>
   );

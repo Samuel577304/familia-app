@@ -28,6 +28,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
+      - run: cp dist/index.html dist/404.html # recarregar em /familia-app/tarefas etc.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist
