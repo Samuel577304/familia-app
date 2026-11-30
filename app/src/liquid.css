@@ -1,0 +1,222 @@
+/* ============ Liquid Glass (iOS 26) — valores em docs/DESIGN_LIQUID_GLASS.md ============ */
+:root {
+  --wp-base: #EEF2FB;
+  --wp-alpha: .85;
+  --wp-mix: white; --wp-amt: 74%;        /* quanto da cor viva entra no fundo */
+  --mat: rgba(255,255,255,.6);           /* cartões sobre o fundo */
+  --mat-strong: rgba(250,250,253,.8);    /* sheets */
+  --lg-bg: rgba(255,255,255,.5);
+  --lg-border: rgba(255,255,255,.75);
+  --lg-spec: rgba(255,255,255,.95);
+  --lg-filter: blur(22px) saturate(170%) brightness(1.08);
+  --lg-thumb: rgba(255,255,255,.92);
+  /* preenchimentos sobre vidro: brancos translúcidos em vez de cinza */
+  --fill: rgba(255,255,255,.55); --fill3: rgba(255,255,255,.5);
+  --label2: rgba(60,60,67,.8);           /* secundário: ≥ 4.5:1 sobre o vidro claro */
+  --lg-shadow: 0 8px 32px rgba(20,30,60,.14), 0 1px 3px rgba(20,30,60,.08);
+  --card-shadow: 0 2px 12px rgba(20,30,60,.06);
+  --radius: 26px;
+  --spring-smooth: linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.077 22.4%,1.121 25.9%,1.149 29.7%,1.152 33%,1.108 40%,1.054 47%,1.014 54%,.995 61%,.99 68%,1);
+  --spring-bounce: linear(0,.178 2.3%,.563 5.9%,.941 10.3%,1.139 14.3%,1.211 17.5%,1.16 22%,1.02 29%,.975 36%,.99 45%,1.003 58%,1);
+  --spring-soft: cubic-bezier(.32,.72,0,1);
+}
+:root.ion-palette-dark {
+  --wp-base: #070912;
+  --wp-alpha: .8;
+  --wp-mix: black; --wp-amt: 62%;
+  --mat: rgba(255,255,255,.11);
+  --mat-strong: rgba(32,32,40,.82);
+  --lg-bg: rgba(255,255,255,.15);
+  --lg-border: rgba(255,255,255,.2);
+  --lg-spec: rgba(255,255,255,.38);
+  --lg-filter: blur(22px) saturate(170%) brightness(1.12);
+  --lg-thumb: rgba(255,255,255,.2);
+  --fill: rgba(255,255,255,.16); --fill3: rgba(255,255,255,.13);
+  --label2: rgba(235,235,245,.76);
+  --lg-shadow: 0 10px 36px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.35);
+  --card-shadow: none;
+}
+
+/* ---------- Papel de parede ---------- */
+/* base: gradiente vivo de várias cores (como o papel de parede padrão do iOS 26), clareado no modo
+   claro e escurecido no escuro; por cima, manchas que se movem e um brilho/sombra de profundidade */
+.wallpaper { position:fixed; inset:0; z-index:0; overflow:hidden; contain:strict;
+  --c1:color-mix(in oklab, var(--w1) var(--wp-amt), var(--wp-mix));
+  --c2:color-mix(in oklab, var(--w2) var(--wp-amt), var(--wp-mix));
+  --c3:color-mix(in oklab, var(--w3) var(--wp-amt), var(--wp-mix));
+  --c4:color-mix(in oklab, var(--w4) var(--wp-amt), var(--wp-mix));
+  background:linear-gradient(160deg, var(--c1) 0%, var(--c4) 30%, var(--c2) 62%, var(--c3) 100%), var(--wp-base); }
+.wallpaper::after { content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(120% 60% at 30% 0%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(140% 70% at 50% 110%, color-mix(in srgb, var(--wp-mix) 22%, transparent), transparent 70%); }
+:root.ion-palette-dark .wallpaper::after {
+  background:radial-gradient(120% 60% at 30% 0%, rgba(255,255,255,.08), transparent 60%),
+    radial-gradient(140% 70% at 50% 110%, rgba(0,0,0,.45), transparent 70%); }
+.wallpaper i { position:absolute; width:85vmax; height:85vmax; border-radius:50%; opacity:var(--wp-alpha);
+  will-change:transform; animation:drift 30s ease-in-out infinite alternate; }
+.wallpaper i:nth-child(1) { background:radial-gradient(closest-side, var(--c1), transparent); left:-35%; top:-30%; }
+.wallpaper i:nth-child(2) { background:radial-gradient(closest-side, var(--c2), transparent); right:-40%; top:-5%; animation-duration:36s; animation-delay:-9s; }
+.wallpaper i:nth-child(3) { background:radial-gradient(closest-side, var(--c3), transparent); left:-25%; bottom:-40%; animation-duration:42s; animation-delay:-16s; }
+.wallpaper i:nth-child(4) { background:radial-gradient(closest-side, var(--c4), transparent); right:-35%; bottom:-30%; animation-duration:33s; animation-delay:-4s; }
+@keyframes drift { to { transform:translate3d(14vmax,-10vmax,0) scale(1.18) rotate(30deg); } }
+
+/* tudo do Ionic fica transparente para o fundo aparecer */
+ion-app, ion-tabs, ion-router-outlet, .ion-page { background:transparent !important; }
+ion-content { --background:transparent; --padding-bottom:0; }
+ion-item { --background:transparent; --background-hover:transparent; --border-color:var(--separator); }
+
+/* ---------- Material dos cartões (vidro fosco de conteúdo) ---------- */
+ion-list.list-inset, .stat, .big-actions button, .quick, .pinpad button:not(.plain) {
+  background:var(--mat) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(170%) brightness(1.08); backdrop-filter:blur(28px) saturate(170%) brightness(1.08);
+  box-shadow:var(--card-shadow), inset 0 0 0 .5px var(--lg-border);
+}
+ion-list.list-inset { border-radius:var(--radius) !important; overflow:hidden; }
+.stat, .quick { border-radius:var(--radius); }
+.stat { padding:14px 18px; }
+.big-actions button { border-radius:24px; }
+.quick { padding:4px 6px 4px 18px; border-radius:999px; }
+.chip:not(.on) { background:var(--lg-bg); }
+.chip { -webkit-backdrop-filter:var(--lg-filter); backdrop-filter:var(--lg-filter);
+  box-shadow:inset 0 0 0 .5px var(--lg-border); padding:8px 14px; }
+.chip.on { box-shadow:0 4px 14px color-mix(in srgb, var(--tint) 35%, transparent), inset 0 1px 0 rgba(255,255,255,.4); }
+ion-list-header { color:var(--label2); }
+ion-item ion-label p { color:var(--label2) !important; }  /* o Ionic usava #666 fixo, ilegível no escuro */
+
+/* ---------- Vidro líquido (navegação e controles) ---------- */
+.glass, ion-header ion-buttons ion-button, ion-segment {
+  background:var(--lg-bg);
+  -webkit-backdrop-filter:var(--lg-filter); backdrop-filter:var(--lg-filter);
+  box-shadow:var(--lg-shadow), inset 0 1px 0 var(--lg-spec), inset 0 -1px 0 rgba(255,255,255,.1),
+    inset 0 0 0 .5px var(--lg-border);
+}
+
+/* barra de abas: o IonTabBar nativo fica escondido; a visível é o "dock", o mesmo segmentado de
+   Pendentes/Histórico/Placar (thumb idêntico, deslizando com mola), com ícone + rótulo */
+ion-tab-bar.native-tabbar { display:none !important; }
+.dock { position:fixed; z-index:20; left:16px; right:16px; margin:0 auto; max-width:480px;
+  bottom:calc(env(safe-area-inset-bottom) + 10px); }
+/* a animação fica no próprio vidro: no pai ela isolaria o fundo e o blur sumiria */
+.dock ion-segment { width:100%; min-height:62px; padding:4px; animation:rise .6s var(--spring-smooth) both; }
+.dock ion-segment-button { min-height:54px; min-width:0; flex:1 1 0; --padding-start:0; --padding-end:0;
+  --padding-top:5px; --padding-bottom:5px; --color:var(--label); --color-checked:var(--label);
+  font-size:10.5px; letter-spacing:0; transition:transform .45s var(--spring-bounce); }
+.dock ion-segment-button::part(label) { font-weight:600; }
+.dock ion-segment-button.segment-button-checked { font-weight:700; }
+.dock ion-segment-button ion-icon { font-size:23px; margin:0 0 2px; transition:transform .5s var(--spring-bounce); }
+.dock ion-segment-button.segment-button-checked ion-icon { transform:scale(1.1); }
+.dock ion-segment-button:active { transform:scale(.92); }
+/* sem divisórias entre os botões (o segmentado as mostra; no dock poluem) */
+.dock ion-segment-button::before { display:none !important; }
+.pad-bottom { height:calc(env(safe-area-inset-bottom) + 100px); }
+
+/* barra de cima: sem fundo; vidro suave só depois de rolar (scroll edge) */
+ion-header { box-shadow:none !important; }
+ion-header ion-toolbar, ion-header.header-collapse-condense ion-toolbar,
+ion-header.header-collapse-condense ion-toolbar:first-of-type { --background:transparent !important; --border-width:0 !important; --min-height:52px; }
+ion-header::after { display:none !important; }
+/* o fundo próprio do Ionic somava um 2º saturate(180%) e pintava uma faixa forte sobre o papel de parede */
+ion-header .header-background { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+ion-header.header-translucent::before {
+  content:""; position:absolute; inset:0 0 -24px 0; z-index:-1; pointer-events:none;
+  -webkit-backdrop-filter:blur(16px) saturate(130%); backdrop-filter:blur(16px) saturate(130%);
+  -webkit-mask-image:linear-gradient(#000 55%, transparent); mask-image:linear-gradient(#000 55%, transparent);
+  background:linear-gradient(color-mix(in srgb, var(--wp-base) 55%, transparent), transparent);
+  transition:opacity .3s ease;
+}
+ion-header.header-collapse-condense-inactive::before { opacity:0; }
+ion-header ion-title { font-weight:600; }
+ion-header ion-title.title-large { font-size:34px; font-weight:700; }
+
+/* botões da barra = círculos de vidro de 44 */
+ion-header ion-buttons ion-button { --padding-start:0; --padding-end:0; width:44px; height:44px; border-radius:999px;
+  margin:0 6px; transition:transform .45s var(--spring-bounce); }
+ion-header ion-buttons ion-button:active { transform:scale(.88); }
+ion-modal ion-header ion-buttons ion-button { width:auto; min-width:44px; --padding-start:14px; --padding-end:14px; font-weight:500; }
+
+/* segmentado: cápsula de vidro com "pílula" que desliza */
+ion-segment { border-radius:999px; padding:3px; --background:transparent; min-height:40px; }
+ion-segment-button { --border-radius:999px; --indicator-box-shadow:0 2px 8px rgba(0,0,0,.12), inset 0 1px 0 var(--lg-spec);
+  --indicator-color:var(--lg-thumb); --indicator-transition:transform .5s var(--spring-smooth); min-height:34px; font-weight:600; }
+ion-header ion-segment { margin:4px 16px 8px; width:auto; }
+
+/* sheets: cartão de vidro com cantos bem arredondados */
+ion-modal.sheet { --border-radius:38px; --background:var(--mat-strong); }
+ion-modal.sheet::part(content) { -webkit-backdrop-filter:blur(40px) saturate(180%); backdrop-filter:blur(40px) saturate(180%);
+  box-shadow:0 -10px 50px rgba(0,0,0,.18), inset 0 1px 0 var(--lg-spec); }
+ion-modal.sheet ion-content { --background:transparent; }
+ion-modal.sheet ion-toolbar { --background:transparent; }
+
+/* alertas / action sheets / toasts mais redondos */
+ion-alert { --border-radius:30px; }
+ion-action-sheet .action-sheet-group { border-radius:28px !important; }
+ion-toast { --border-radius:999px; --background:var(--lg-bg); --color:var(--label);
+  --box-shadow:var(--lg-shadow); }
+ion-toast::part(container) { -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+
+/* botões grandes em cápsula */
+ion-button[shape="round"] { --border-radius:999px; --box-shadow:0 8px 24px color-mix(in srgb, var(--tint) 35%, transparent); }
+
+/* ---------- Movimento ---------- */
+@keyframes rise { from { opacity:0; transform:translateY(30px) scale(.94); } }
+@keyframes pop  { from { opacity:0; transform:scale(.92); } }
+@keyframes pageIn { from { opacity:0; transform:translateY(3px); } }
+
+/* troca de aba: quase só um fade, curto */
+ion-tabs .ion-page:not(.ion-page-hidden) > ion-content { animation:pageIn .26s var(--spring-soft) both; }
+
+/* listas e cartões entram em cascata */
+ion-list.list-inset, .stats .stat, .big-actions button, .quick, .chips .chip, .people button, .pinpad button {
+  animation:rise .6s var(--spring-smooth) both;
+}
+ion-list.list-inset > * { animation:rise .55s var(--spring-smooth) both; }
+ion-list.list-inset > :nth-child(2) { animation-delay:.04s; } ion-list.list-inset > :nth-child(3) { animation-delay:.08s; }
+ion-list.list-inset > :nth-child(4) { animation-delay:.12s; } ion-list.list-inset > :nth-child(5) { animation-delay:.16s; }
+ion-list.list-inset > :nth-child(6) { animation-delay:.2s; }  ion-list.list-inset > :nth-child(n+7) { animation-delay:.24s; }
+.big-actions button:nth-child(2), .stats .stat:nth-child(2), .people button:nth-child(2) { animation-delay:.06s; }
+.big-actions button:nth-child(3), .people button:nth-child(3) { animation-delay:.12s; }
+.people button:nth-child(4) { animation-delay:.18s; }
+.chips .chip:nth-child(n+4) { animation-delay:.05s; } .chips .chip:nth-child(n+8) { animation-delay:.1s; }
+.pinpad button:nth-child(n+4) { animation-delay:.04s; } .pinpad button:nth-child(n+7) { animation-delay:.08s; }
+.pinpad button:nth-child(n+10) { animation-delay:.12s; }
+
+/* toque: afunda e volta com mola */
+.big-actions button, .chip, .people button, .pinpad button, ion-item, .stat {
+  transition:transform .5s var(--spring-bounce), background .2s ease, box-shadow .3s ease;
+}
+.big-actions button:active, .chip:active { transform:scale(.92); transition-duration:.12s; }
+.people button:active, .pinpad button:active { transform:scale(.9); transition-duration:.12s; }
+ion-item:active { transform:scale(.985); transition-duration:.12s; }
+.big-actions .bubble { box-shadow:0 6px 16px color-mix(in srgb, currentColor 0%, rgba(0,0,0,.18)), inset 0 1px 0 rgba(255,255,255,.45);
+  transition:transform .5s var(--spring-bounce); }
+.big-actions button:active .bubble { transform:scale(1.12) rotate(-6deg); }
+
+/* números e barras */
+.bar > i { transition:width .9s var(--spring-smooth); animation:grow 1s var(--spring-smooth) both; transform-origin:left; }
+@keyframes grow { from { transform:scaleX(0); } }
+.pin-dots i { transition:background .15s, transform .4s var(--spring-bounce); }
+.pin-dots i.on { transform:scale(1.25); }
+
+/* avatares com brilho de vidro */
+.avatar { box-shadow:0 4px 14px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper i { animation:none; }
+  * { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  ion-list.list-inset, .stat, .quick, .chip, ion-segment { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--cell) !important; }
+}
+
+/* ---------- Borda de luz (reflexo) do vidro ----------
+   anel fino em gradiente: forte no alto à esquerda e embaixo à direita, quase some nos lados,
+   como o reflexo do Liquid Glass. Só gradiente + máscara (funciona no iPhone). */
+ion-segment, ion-list.list-inset, .stat, .quick, .big-actions button { position:relative; }
+ion-segment::after, ion-list.list-inset::after, .stat::after, .quick::after, .big-actions button::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; z-index:2;
+  background:linear-gradient(135deg, var(--rim-a) 0%, var(--rim-b) 28%, transparent 50%, var(--rim-b) 72%, var(--rim-c) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+:root { --rim-a:rgba(255,255,255,1); --rim-b:rgba(255,255,255,.35); --rim-c:rgba(255,255,255,.7); }
+:root.ion-palette-dark { --rim-a:rgba(255,255,255,.55); --rim-b:rgba(255,255,255,.12); --rim-c:rgba(255,255,255,.3); }

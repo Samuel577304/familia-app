@@ -1,0 +1,101 @@
+import { createClient } from '@supabase/supabase-js';
+import type { Backend } from './backend';
+import type { Table } from './types';
+
+const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true },
+});
+
+// as linhas vêm do banco sem tipo; o formato é garantido pela migração
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function must(r: { data: unknown; error: { message: string } | null }): any {
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+}
+
+export const live: Backend = {
+  mode: 'live',
+  async start() {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) must(await sb.auth.signInAnonymously());
+    return must(await sb.rpc('is_family')) as boolean;
+  },
+  async joinFamily(code) { return must(await sb.rpc('join_family', { code })) as boolean; },
+
+  async members() { return must(await sb.from('members').select('id,name,color,emoji,theme,sort').order('sort')); },
+  async updateMember(id, patch) { must(await sb.from('members').update(patch).eq('id', id)); },
+  async hasPin(id) { return must(await sb.rpc('member_has_pin', { member: id })) as boolean; },
+  async verifyPin(id, pin) { return must(await sb.rpc('verify_pin', { member: id, pin })) as boolean; },
+  async setPin(id, oldPin, newPin) {
+    return must(await sb.rpc('set_pin', { member: id, old_pin: oldPin, new_pin: newPin })) as boolean;
+  },
+
+  async categories() { return must(await sb.from('categories').select('*').order('sort')); },
+  async rules() { return must(await sb.from('category_rules').select('*')); },
+  async learnRule(keyword, category_id) { must(await sb.from('category_rules').upsert({ keyword, category_id })); },
+
+  async expenses(from, to) {
+    return must(await sb.from('expenses').select('*').gte('spent_on', from).lte('spent_on', to)
+      .order('spent_on', { ascending: false }).order('created_at', { ascending: false }))
+      .map((e: { amount: string | number }) => ({ ...e, amount: Number(e.amount) }));
+  },
+  async addExpense(e) {
+    const row = must(await sb.from('expenses').insert(e).select().single());
+    return { ...row, amount: Number(row.amount) };
+  },
+  async deleteExpense(id) { must(await sb.from('expenses').delete().eq('id', id)); },
+
+  async tasks() {
+    const since = new Date(Date.now() - 8 * 86400_000).toISOString();
+    return must(await sb.from('tasks').select('*').or(`status.eq.pendente,due_at.gte.${since}`).order('due_at'));
+  },
+  async addTask(t) {
+    const hours = t.kind === 'diaria' ? 24 : 168;
+    if (t.repeat) {
+      const s = must(await sb.from('task_series').insert({
+        title: t.title, notes: t.notes ?? null, kind: t.kind, rotation: t.people, created_by: t.createdBy,
+      }).select('id').single());
+      must(await sb.rpc('start_series', { s: s.id }));
+    } else {
+      must(await sb.from('tasks').insert({
+        title: t.title, notes: t.notes ?? null, kind: t.kind, assignee_id: t.people[0], created_by: t.createdBy,
+        due_at: new Date(Date.now() + hours * 3600_000).toISOString(),
+      }));
+    }
+  },
+  async completeTask(id, by) {
+    must(await sb.from('tasks').update({ status: 'feita', done_by: by, done_at: new Date().toISOString() })
+      .eq('id', id).eq('status', 'pendente'));
+  },
+  async deleteTask(id, stopSeries) {
+    if (stopSeries) {
+      const t = must(await sb.from('tasks').select('series_id').eq('id', id).single());
+      if (t.series_id) must(await sb.from('task_series').update({ active: false }).eq('id', t.series_id));
+    }
+    must(await sb.from('tasks').delete().eq('id', id));
+  },
+  async scores() {
+    return must(await sb.from('task_scores').select('*'))
+      .map((s: Record<string, string | number>) => ({ member_id: String(s.member_id), feitas: Number(s.feitas),
+        nao_feitas: Number(s.nao_feitas), ajudou: Number(s.ajudou) }));
+  },
+
+  async shopping() { return must(await sb.from('shopping_items').select('*').is('expense_id', null).order('created_at', { ascending: false })); },
+  async addShopping(name, qty, by) { must(await sb.from('shopping_items').insert({ name, qty, added_by: by })); },
+  async setBought(id, by) {
+    must(await sb.from('shopping_items').update({ bought_by: by, bought_at: by ? new Date().toISOString() : null }).eq('id', id));
+  },
+  async deleteShopping(id) { must(await sb.from('shopping_items').delete().eq('id', id)); },
+  async linkShopping(ids, expenseId) { must(await sb.from('shopping_items').update({ expense_id: expenseId }).in('id', ids)); },
+
+  async posts() { return must(await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(50)); },
+  async addPost(member_id, body) { must(await sb.from('posts').insert({ member_id, body })); },
+  async deletePost(id) { must(await sb.from('posts').delete().eq('id', id)); },
+
+  subscribe(table: Table, cb) {
+    const ch = sb.channel(`rt-${table}-${Math.random()}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table }, () => cb())
+      .subscribe();
+    return () => { sb.removeChannel(ch); };
+  },
+};

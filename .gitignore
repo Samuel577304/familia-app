@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env*
+.familia-code.txt
+*.local.sql
+# notas internas com dados da família (repositório público)
+docs/PASSAGEM.md
