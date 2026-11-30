@@ -37,7 +37,7 @@
   --ion-color-step-50:#0d0d0d; --ion-color-step-100:#1a1a1a; --ion-color-step-150:#262626;
 }
 
-html { -webkit-font-smoothing:antialiased; font-synthesis:none; -webkit-text-size-adjust:100%; }
+html { background:#0A1230; -webkit-font-smoothing:antialiased; font-synthesis:none; -webkit-text-size-adjust:100%; }
 * { -webkit-tap-highlight-color:transparent; }
 .ui { -webkit-touch-callout:none; user-select:none; }
 .num { font-variant-numeric:tabular-nums; }

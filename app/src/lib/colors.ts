@@ -38,7 +38,6 @@ export function applyTheme(mode: 'system' | 'light' | 'dark', tint: string) {
   const set = () => {
     const dark = mode === 'dark' || (mode === 'system' && media!.matches);
     document.documentElement.classList.toggle('ion-palette-dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#05070F' : '#EEF2FB');
     applyTint(tint);
   };
   media.onchange = set;
