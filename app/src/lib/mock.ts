@@ -1,6 +1,7 @@
 import type { Backend } from './backend';
 import type { Category, CategoryRule, Expense, Member, Post, ShoppingItem, Table, Task } from './types';
 import { addDays, isoDate } from './format';
+import { deviceLabel } from './device';
 
 // Modo teste: tudo em memória, com dados de exemplo. Código da família: "teste". PIN de todos: 1234.
 const uid = () => crypto.randomUUID();
@@ -157,6 +158,12 @@ export const mock: Backend = {
     posts = [{ id: uid(), member_id, body, created_at: now().toISOString() }, ...posts]; emit('posts');
   },
   async deletePost(id) { posts = posts.filter((p) => p.id !== id); emit('posts'); },
+
+  devices: () => wait([{ id: 'd1', label: deviceLabel(), joined_at: now().toISOString(), last_seen: now().toISOString(), is_me: true }]),
+  async removeDevice(_id, memberId, pin) { return pins[memberId] === pin; },
+  vapidPublic: async () => null,
+  async savePush() {},
+  async deletePush() {},
 
   subscribe(table, cb) {
     if (!listeners.has(table)) listeners.set(table, new Set());

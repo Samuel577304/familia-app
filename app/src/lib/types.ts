@@ -88,3 +88,13 @@ export interface Post {
 }
 
 export type Table = 'expenses' | 'tasks' | 'shopping_items' | 'posts' | 'members';
+
+export interface Device {
+  id: string;
+  label: string | null;
+  joined_at: string;
+  last_seen: string;
+  is_me: boolean;
+}
+
+export interface PushSub { endpoint: string; p256dh: string; auth: string }

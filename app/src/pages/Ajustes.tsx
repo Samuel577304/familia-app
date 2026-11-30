@@ -2,12 +2,15 @@ import {
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonPage, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, useIonAlert, useIonToast,
 } from '@ionic/react';
-import { keypad, notifications, people } from 'ionicons/icons';
+import { keypad, notifications, people, phonePortrait } from 'ionicons/icons';
+import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { api } from '../lib/api';
 import { MEMBER_COLORS, SYSTEM_COLORS, sysColor } from '../lib/colors';
+import { timeAgo } from '../lib/format';
+import { disablePush, enablePush, pushState, type PushState } from '../lib/push';
 import { useFamily } from '../lib/store';
-import type { ThemeMode } from '../lib/types';
+import type { Device, ThemeMode } from '../lib/types';
 
 const EMOJIS = ['😎', '🌸', '🦖', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐙', '🌻', '⚽', '🎮', '🎸', '📚', '🍕', '🚀', '👑', '💜'];
 
@@ -16,6 +19,53 @@ export default function Ajustes() {
   const [alert] = useIonAlert();
   const [toast] = useIonToast();
   const set = (patch: Parameters<typeof api.updateMember>[1]) => api.updateMember(me.id, patch);
+  const say = (message: string) => toast({ message, duration: 2200, position: 'top' });
+
+  // ---------- notificações ----------
+  const [push, setPush] = useState<PushState | null>(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const refreshPush = useCallback(() => { pushState().then(setPush).catch(() => setPush('sem-suporte')); }, []);
+  useEffect(refreshPush, [refreshPush]);
+  const togglePush = async () => {
+    setPushBusy(true);
+    try {
+      if (push === 'ligado') { await disablePush(); say('Notificações desligadas neste aparelho'); }
+      else { await enablePush(me.id); say('Notificações ligadas'); }
+    } catch (e) { say((e as Error).message); }
+    setPushBusy(false); refreshPush();
+  };
+  const pushText: Record<PushState, string> = {
+    'ligado': 'Ligadas', 'desligado': 'Ativar', 'bloqueado': 'Bloqueadas',
+    'sem-suporte': 'Indisponível', 'ios-instalar': 'Instale o app',
+  };
+  const pushHelp: Partial<Record<PushState, string>> = {
+    'ios-instalar': 'No iPhone, as notificações só funcionam com o app instalado: no Safari, toque em Compartilhar → '
+      + '"Adicionar à Tela de Início" e abra o app pelo ícone. Depois volte aqui e toque em Notificações.',
+    'bloqueado': 'As notificações foram bloqueadas para este app. Libere nas configurações do navegador ou do celular.',
+    'sem-suporte': 'Este navegador não recebe notificações. No Android use o Chrome; no iPhone, o app instalado pelo Safari.',
+    'ligado': 'Você recebe aviso de tarefa nova, tarefa feita por outra pessoa, recados, itens na lista e quando faltam 2 h para uma tarefa vencer.',
+  };
+
+  // ---------- aparelhos ----------
+  const [devices, setDevices] = useState<Device[]>([]);
+  const loadDevices = useCallback(() => { api.devices().then(setDevices).catch(() => {}); }, []);
+  useEffect(loadDevices, [loadDevices]);
+  const removeDevice = (d: Device) => alert({
+    header: d.is_me ? 'Desconectar este aparelho?' : 'Remover aparelho?',
+    message: d.is_me ? 'Para usar de novo, será preciso digitar o código da família.'
+      : `${d.label ?? 'Aparelho'} vai precisar do código da família para entrar de novo.`,
+    inputs: [{ name: 'pin', type: 'password', placeholder: `Seu PIN (${me.name})`, attributes: { inputmode: 'numeric', maxlength: 4 } }],
+    buttons: [{ text: 'Cancelar', role: 'cancel' }, {
+      text: 'Remover', role: 'destructive',
+      handler: async (v: { pin: string }) => {
+        try {
+          if (!(await api.removeDevice(d.id, me.id, v.pin))) { say('PIN incorreto'); return; }
+          if (d.is_me) { location.reload(); return; }
+          say('Aparelho removido'); loadDevices();
+        } catch (e) { say((e as Error).message); }
+      },
+    }],
+  });
 
   const changePin = () => alert({
     header: 'Trocar PIN',
@@ -80,16 +130,34 @@ export default function Ajustes() {
             <span slot="start" className="sq" style={{ background: 'var(--sys-gray)' }}><IonIcon icon={keypad} /></span>
             <IonLabel>Trocar PIN</IonLabel>
           </IonItem>
-          <IonItem button disabled>
+          <IonItem button disabled={pushBusy || !push || !['ligado', 'desligado'].includes(push)} onClick={togglePush}>
             <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon icon={notifications} /></span>
             <IonLabel>Notificações</IonLabel>
-            <IonLabel slot="end" color="medium">Em breve</IonLabel>
+            <IonLabel slot="end" color="medium">{push ? (push === 'ligado' ? 'Ligadas · desligar' : pushText[push]) : '…'}</IonLabel>
           </IonItem>
           <IonItem button lines="none" onClick={switchPerson}>
             <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon icon={people} /></span>
             <IonLabel>Trocar de pessoa</IonLabel>
           </IonItem>
         </IonList>
+        {push && pushHelp[push] && <p className="footnote">{pushHelp[push]}</p>}
+
+        <IonListHeader><IonLabel>Aparelhos conectados · {devices.length} de 4</IonLabel></IonListHeader>
+        <IonList inset className="list-inset">
+          {devices.map((d, i) => (
+            <IonItem key={d.id} lines={i === devices.length - 1 ? 'none' : undefined}>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-green)' }}><IonIcon icon={phonePortrait} /></span>
+              <IonLabel>
+                <h3>{d.label ?? 'Aparelho'}{d.is_me ? ' · este aparelho' : ''}</h3>
+                <p>Entrou em {new Date(d.joined_at).toLocaleDateString('pt-BR')} · usado {timeAgo(d.last_seen)}</p>
+              </IonLabel>
+              <button slot="end" className="plain" style={{ color: 'var(--sys-red)', background: 'none', border: 0, fontSize: 15 }}
+                onClick={() => removeDevice(d)}>Remover</button>
+            </IonItem>
+          ))}
+        </IonList>
+        <p className="footnote">A família pode ter até 4 aparelhos. Trocou de celular ou o app pediu o código de novo? Remova o aparelho antigo aqui.</p>
+
         {api.mode === 'teste' && <p className="footnote">Modo teste: os dados ficam só na memória e somem ao recarregar.</p>}
         <div className="pad-bottom" />
       </IonContent>

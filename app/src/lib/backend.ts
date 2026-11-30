@@ -1,5 +1,5 @@
 import type {
-  Category, CategoryRule, Expense, Member, NewTask, Post, Score, ShoppingItem, Table, Task,
+  Category, CategoryRule, Device, Expense, Member, NewTask, Post, PushSub, Score, ShoppingItem, Table, Task,
 } from './types';
 
 /** Tudo que as telas usam. Duas implementações: Supabase (live) e memória (teste). */
@@ -39,6 +39,16 @@ export interface Backend {
   posts(): Promise<Post[]>;
   addPost(memberId: string, body: string): Promise<void>;
   deletePost(id: string): Promise<void>;
+
+  /** aparelhos conectados (máximo 4) */
+  devices(): Promise<Device[]>;
+  /** remove um aparelho; exige o PIN de quem está usando */
+  removeDevice(id: string, memberId: string, pin: string): Promise<boolean>;
+
+  /** chave pública VAPID (null se ainda não existe) */
+  vapidPublic(): Promise<string | null>;
+  savePush(sub: PushSub, memberId: string): Promise<void>;
+  deletePush(endpoint: string): Promise<void>;
 
   /** avisa quando a tabela muda (outro aparelho ou este) */
   subscribe(table: Table, cb: () => void): () => void;

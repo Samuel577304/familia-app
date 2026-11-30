@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Backend } from './backend';
+import { deviceLabel } from './device';
 import type { Table } from './types';
 
 const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
@@ -18,7 +19,9 @@ export const live: Backend = {
   async start() {
     const { data } = await sb.auth.getSession();
     if (!data.session) must(await sb.auth.signInAnonymously());
-    return must(await sb.rpc('is_family')) as boolean;
+    const fam = must(await sb.rpc('is_family')) as boolean;
+    if (fam) sb.rpc('touch_device', { label: deviceLabel() }).then(() => {});
+    return fam;
   },
   async joinFamily(code) {
     const ok = must(await sb.rpc('join_family', { code })) as boolean;
@@ -96,6 +99,18 @@ export const live: Backend = {
   async posts() { return must(await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(50)); },
   async addPost(member_id, body) { must(await sb.from('posts').insert({ member_id, body })); },
   async deletePost(id) { must(await sb.from('posts').delete().eq('id', id)); },
+
+  async devices() { return must(await sb.rpc('list_devices')); },
+  async removeDevice(id, memberId, pin) {
+    return must(await sb.rpc('remove_device', { device: id, member: memberId, pin })) as boolean;
+  },
+
+  async vapidPublic() { return must(await sb.rpc('vapid_public')) as string | null; },
+  async savePush(sub, memberId) {
+    const { data } = await sb.auth.getSession();
+    must(await sb.from('push_subscriptions').upsert({ ...sub, member_id: memberId, device_id: data.session?.user.id ?? null }));
+  },
+  async deletePush(endpoint) { must(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint)); },
 
   subscribe(table: Table, cb) {
     const ch = sb.channel(`rt-${table}-${Math.random()}`)

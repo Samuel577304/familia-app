@@ -9,10 +9,10 @@ export function JoinPage({ onJoined }: { onJoined: () => void }) {
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const go = async () => {
+  const go = async (value = code) => {
     setBusy(true); setErr('');
     try {
-      if (await api.joinFamily(code)) onJoined();
+      if (await api.joinFamily(value)) onJoined();
       else setErr('Código incorreto.');
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
@@ -28,13 +28,13 @@ export function JoinPage({ onJoined }: { onJoined: () => void }) {
             <IonItem lines="none">
               <IonInput aria-label="Código da família" placeholder="Código da família" value={code}
                 autocapitalize="off" autocorrect="off" onIonInput={(e) => setCode(e.detail.value ?? '')}
-                onKeyDown={(e) => e.key === 'Enter' && go()} />
+                onKeyDown={(e) => e.key === 'Enter' && go((e.target as HTMLInputElement).value)} />
             </IonItem>
           </IonList>
           {err && <p className="footnote" style={{ color: 'var(--sys-red)' }}>{err}</p>}
           {api.mode === 'teste' && <p className="footnote">Modo teste: o código é “teste”.</p>}
           <div style={{ padding: '24px 16px 0' }}>
-            <IonButton expand="block" shape="round" disabled={!code.trim() || busy} onClick={go}
+            <IonButton expand="block" shape="round" disabled={!code.trim() || busy} onClick={() => go()}
               style={{ height: 50, fontWeight: 600 }}>
               {busy ? <IonSpinner name="crescent" /> : 'Continuar'}
             </IonButton>

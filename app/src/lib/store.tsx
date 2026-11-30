@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api } from './api';
 import { applyTheme } from './colors';
+import { syncPush } from './push';
 import type { Category, CategoryRule, Member, Table } from './types';
 
 interface Family {
@@ -29,6 +30,7 @@ export function FamilyProvider({ meId, members, onSwitch, openSheet, children }:
 
   const me = members.find((m) => m.id === meId)!;
   useEffect(() => { applyTheme(me.theme, me.color); }, [me.theme, me.color]);
+  useEffect(() => { syncPush(meId).catch(() => {}); }, [meId]);
 
   const value: Family = {
     members, me, categories, rules, reloadRules, openSheet,
