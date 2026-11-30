@@ -2,12 +2,14 @@ import {
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonPage, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, useIonAlert, useIonToast,
 } from '@ionic/react';
-import { keypad, notifications, people, phonePortrait } from 'ionicons/icons';
+import { keypad, location as locationIcon, notifications, people, phonePortrait } from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { api } from '../lib/api';
 import { MEMBER_COLORS, SYSTEM_COLORS, sysColor } from '../lib/colors';
 import { timeAgo } from '../lib/format';
+import { LIFE360_APP_STORE, LIFE360_PLAY_STORE, openLife360 } from '../lib/life360';
+import { isIOS } from '../lib/push';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push';
 import { useFamily } from '../lib/store';
 import type { Device, ThemeMode } from '../lib/types';
@@ -45,6 +47,17 @@ export default function Ajustes() {
     'sem-suporte': 'Este navegador não recebe notificações. No Android use o Chrome; no iPhone, o app instalado pelo Safari.',
     'ligado': 'Você recebe aviso de tarefa nova, tarefa feita por outra pessoa, recados, itens na lista e quando faltam 2 h para uma tarefa vencer.',
   };
+
+  // ---------- Life360 ----------
+  const whereIs = () => openLife360(() => alert({
+    header: 'Life360 não abriu',
+    message: 'Instale o Life360 para ver onde cada um está. Este app não usa a sua localização.',
+    buttons: [
+      { text: 'Fechar', role: 'cancel' },
+      ...(isIOS() ? [] : [{ text: 'Google Play', handler: () => { window.open(LIFE360_PLAY_STORE, '_blank'); } }]),
+      ...(/Android/.test(navigator.userAgent) ? [] : [{ text: 'App Store', handler: () => { window.open(LIFE360_APP_STORE, '_blank'); } }]),
+    ],
+  }));
 
   // ---------- aparelhos ----------
   const [devices, setDevices] = useState<Device[]>([]);
@@ -123,6 +136,16 @@ export default function Ajustes() {
             <IonSegmentButton value="system"><IonLabel>Automático</IonLabel></IonSegmentButton>
           </IonSegment>
         </div>
+
+        <IonListHeader><IonLabel>Família</IonLabel></IonListHeader>
+        <IonList inset className="list-inset">
+          <IonItem button lines="none" onClick={whereIs}>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-green)' }}><IonIcon icon={locationIcon} /></span>
+            <IonLabel>Onde está?</IonLabel>
+            <IonLabel slot="end" color="medium">Life360</IonLabel>
+          </IonItem>
+        </IonList>
+        <p className="footnote">Abre o app do Life360. Este app não pede nem guarda a sua localização.</p>
 
         <IonListHeader><IonLabel>Conta</IonLabel></IonListHeader>
         <IonList inset className="list-inset">
