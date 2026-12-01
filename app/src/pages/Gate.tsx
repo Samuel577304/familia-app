@@ -21,7 +21,7 @@ export function JoinPage({ onJoined }: { onJoined: () => void }) {
     <IonPage>
       <IonContent>
         <div className="center-page">
-          <div style={{ fontSize: 64, textAlign: 'center' }}>🏡</div>
+          <img className="splash-logo" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="" style={{ width: 96, height: 96, alignSelf: 'center', margin: '0 auto' }} />
           <h1 className="hero-title">Família</h1>
           <p className="hero-sub">Digite o código da família para conectar este aparelho. Só precisa fazer isso uma vez.</p>
           <IonList inset className="list-inset" style={{ marginTop: 28 }}>
@@ -118,5 +118,8 @@ export function PinPage({ member, onOk, onBack }: { member: Member; onOk: () => 
 }
 
 export function Loading() {
-  return <IonPage><IonContent><div className="center-page" style={{ alignItems: 'center' }}><IonSpinner /></div></IonContent></IonPage>;
+  // mesma logo da tela de abertura, para a passagem não piscar
+  return <IonPage><IonContent><div className="center-page" style={{ alignItems: 'center' }}>
+    <img className="splash-logo" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="Carregando" />
+  </div></IonContent></IonPage>;
 }

@@ -13,3 +13,9 @@ import './theme.css';
 import './liquid.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// some com a tela de abertura do index.html depois do 1º desenho do app (a tela "Carregando" usa a mesma logo)
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  const s = document.getElementById('splash'); if (!s) return;
+  s.classList.add('hide'); setTimeout(() => s.remove(), 400);
+}));
