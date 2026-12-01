@@ -33,6 +33,11 @@ async function build(table: string, op: string, r: Rec): Promise<Msg | null> {
   const name = (id: string | null) => members?.find((m) => m.id === id)?.name ?? 'Alguém';
   const except = (ids: (string | null)[], who: string | null) => [...new Set(ids)].filter((x): x is string => !!x && x !== who);
 
+  // avisos montados pelo próprio banco (contas, gastos fixos, cópia do mês); to = null → todos
+  if (op === 'CUSTOM') {
+    const c = r as unknown as { to: string[] | null; title: string; body: string; tag: string };
+    return { to: c.to?.length ? c.to : all, title: c.title, body: c.body, tag: c.tag };
+  }
   if (table === 'tasks' && op === 'INSERT') {
     if (r.assignee_id === r.created_by) return null;
     const body = r.created_by ? `${name(r.created_by)} pediu: ${r.title}` : `Sua vez: ${r.title}`;

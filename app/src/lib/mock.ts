@@ -1,5 +1,8 @@
 import type { Backend } from './backend';
-import type { Category, CategoryRule, Expense, Member, Post, ShoppingItem, Table, Task } from './types';
+import type {
+  Bill, Category, CategoryRule, Expense, FixedExpense, Goal, GoalDeposit, Member, Post, Settlement, ShoppingItem, SplitShare,
+  Table, Task,
+} from './types';
 import { addDays, isoDate } from './format';
 import { deviceLabel } from './device';
 
@@ -34,15 +37,40 @@ const rules: CategoryRule[] = [
 ].map(([keyword, category_id]) => ({ keyword, category_id }));
 
 const today = isoDate(now());
-const exp = (member_id: string, amount: number, category_id: string, note: string, daysAgo: number): Expense => ({
+const exp = (member_id: string, amount: number, category_id: string, note: string, daysAgo: number, shared = false): Expense => ({
   id: uid(), member_id, amount, category_id, note, spent_on: isoDate(addDays(now(), -daysAgo)),
-  source: 'manual', created_at: addDays(now(), -daysAgo).toISOString(),
+  source: 'manual', shared, created_at: addDays(now(), -daysAgo).toISOString(),
 });
 let expenses: Expense[] = [
-  exp('m1', 245.9, 'c1', 'Mercado do mês', 0), exp('m2', 32, 'c2', 'Padaria', 0), exp('m1', 18.5, 'c3', 'Uber', 1),
+  exp('m1', 245.9, 'c1', 'Mercado do mês', 0, true), exp('m2', 32, 'c2', 'Padaria', 0), exp('m1', 18.5, 'c3', 'Uber', 1),
   exp('m3', 45, 'c6', 'Cinema', 2), exp('m2', 89.9, 'c5', 'Farmácia', 3), exp('m4', 25, 'c2', 'Lanche escola', 3),
-  exp('m1', 55.9, 'c9', 'Netflix', 5), exp('m2', 410, 'c1', 'Atacadão', 8),
+  exp('m1', 55.9, 'c9', 'Netflix', 5, true), exp('m2', 410, 'c1', 'Atacadão', 8, true),
 ];
+
+// ---------- Casa ----------
+let split: SplitShare[] = [{ member_id: 'm1', pct: 50 }, { member_id: 'm2', pct: 50 }];
+let settlements: Settlement[] = [];
+const dayIn = (n: number) => isoDate(addDays(now(), n));
+let fixed: FixedExpense[] = [
+  ['Aluguel', 1800, 5, 'c4', 'm1'], ['Internet', 119.9, 12, 'c4', 'm2'], ['Netflix', 55.9, 20, 'c9', 'm1'],
+].map(([title, amount, day, category_id, member_id]) => ({ id: uid(), title: title as string, amount: amount as number,
+  day: day as number, category_id: category_id as string, member_id: member_id as string, active: true, last_month: null,
+  created_at: now().toISOString() }));
+let bills: Bill[] = [
+  { title: 'Conta de luz', amount: 212.4, due_on: dayIn(2), category_id: 'c4', fixed_id: null, created_by: 'm2' },
+  { title: 'Água', amount: 98.3, due_on: dayIn(9), category_id: 'c4', fixed_id: null, created_by: 'm1' },
+  { title: 'Internet', amount: 119.9, due_on: dayIn(0), category_id: 'c4', fixed_id: fixed[1].id, created_by: 'm2' },
+].map((b) => ({ ...b, id: uid(), paid_by: null, paid_at: null, expense_id: null, created_at: now().toISOString() }));
+let goals: Goal[] = [
+  { id: 'g1', name: 'Viagem de férias', target: 5000, emoji: '🏖️', created_by: 'm1', created_at: now().toISOString() },
+  { id: 'g2', name: 'Reserva de emergência', target: 10000, emoji: '🛟', created_by: 'm2', created_at: now().toISOString() },
+];
+let deposits: GoalDeposit[] = [
+  { id: uid(), goal_id: 'g1', member_id: 'm1', amount: 1200, created_at: hoursAgo(200) },
+  { id: uid(), goal_id: 'g1', member_id: 'm2', amount: 800, created_at: hoursAgo(50) },
+  { id: uid(), goal_id: 'g2', member_id: 'm2', amount: 2500, created_at: hoursAgo(300) },
+];
+function hoursAgo(h: number) { return new Date(Date.now() - h * 3600_000).toISOString(); }
 
 const hours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 const task = (title: string, assignee_id: string, created_by: string, kind: Task['kind'], dueH: number,
@@ -100,7 +128,7 @@ export const mock: Backend = {
   expenses: (from, to) => wait(expenses.filter((e) => e.spent_on >= from && e.spent_on <= to)
     .sort((a, b) => b.spent_on.localeCompare(a.spent_on) || b.created_at.localeCompare(a.created_at))),
   async addExpense(e) {
-    const row: Expense = { ...e, id: uid(), created_at: now().toISOString() };
+    const row: Expense = { ...e, shared: e.shared ?? false, id: uid(), created_at: now().toISOString() };
     expenses = [row, ...expenses]; emit('expenses'); return row;
   },
   async deleteExpense(id) { expenses = expenses.filter((e) => e.id !== id); emit('expenses'); },
@@ -164,6 +192,47 @@ export const mock: Backend = {
   vapidPublic: async () => null,
   async savePush() {},
   async deletePush() {},
+
+  sharedExpenses: () => wait(expenses.filter((e) => e.shared)),
+  split: () => wait(split),
+  async setSplit(rows) { split = rows.filter((r) => r.pct > 0); emit('house_split'); },
+  settlements: () => wait(settlements),
+  async addSettlement(from_member, to_member, amount) {
+    settlements = [{ id: uid(), from_member, to_member, amount, created_at: now().toISOString() }, ...settlements];
+    emit('settlements');
+  },
+  bills: () => wait([...bills].sort((a, b) => a.due_on.localeCompare(b.due_on))),
+  async addBill(b) {
+    bills = [...bills, { ...b, id: uid(), fixed_id: null, paid_by: null, paid_at: null, expense_id: null,
+      created_at: now().toISOString() }];
+    emit('bills');
+  },
+  async payBill(id, payer, amount) {
+    const b = bills.find((x) => x.id === id);
+    if (!b || b.paid_at) return;
+    const row: Expense = { id: uid(), member_id: payer, amount, category_id: b.category_id, note: b.title,
+      spent_on: isoDate(now()), source: b.fixed_id ? 'fixo' : 'conta', shared: true, created_at: now().toISOString() };
+    expenses = [row, ...expenses];
+    Object.assign(b, { paid_by: payer, paid_at: now().toISOString(), expense_id: row.id, amount });
+    emit('bills'); emit('expenses');
+  },
+  async deleteBill(id) { bills = bills.filter((b) => b.id !== id); emit('bills'); },
+  fixed: () => wait(fixed.filter((f) => f.active).sort((a, b) => a.day - b.day)),
+  async addFixed(f) {
+    fixed = [...fixed, { ...f, id: uid(), active: true, last_month: null, created_at: now().toISOString() }];
+    emit('fixed_expenses');
+  },
+  async deleteFixed(id) { fixed = fixed.filter((f) => f.id !== id); emit('fixed_expenses'); },
+  goals: () => wait(goals),
+  async addGoal(name, target, emoji, by) {
+    goals = [...goals, { id: uid(), name, target, emoji, created_by: by, created_at: now().toISOString() }]; emit('goals');
+  },
+  async deleteGoal(id) { goals = goals.filter((g) => g.id !== id); deposits = deposits.filter((d) => d.goal_id !== id); emit('goals'); },
+  deposits: () => wait([...deposits].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+  async addDeposit(goal_id, member_id, amount) {
+    deposits = [{ id: uid(), goal_id, member_id, amount, created_at: now().toISOString() }, ...deposits]; emit('goal_deposits');
+  },
+  dump: () => wait({ expenses, tasks, shopping, posts, bills, fixed, goals, deposits, settlements, split }),
 
   subscribe(table, cb) {
     if (!listeners.has(table)) listeners.set(table, new Set());

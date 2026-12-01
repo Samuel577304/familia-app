@@ -1,6 +1,6 @@
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonItemOption, IonItemOptions, IonItemSliding,
-  IonLabel, IonList, IonListHeader, IonNote, IonPage, IonTitle, IonToolbar,
+  IonLabel, IonList, IonListHeader, IonNote, IonPage, IonSegment, IonSegmentButton, IonTitle, IonToolbar, useIonActionSheet,
 } from '@ionic/react';
 import { add, chevronBack, chevronForward } from 'ionicons/icons';
 import { useMemo, useState } from 'react';
@@ -10,9 +10,25 @@ import { api } from '../lib/api';
 import { sysColor } from '../lib/colors';
 import { dayLabel, money, monthName, monthRange } from '../lib/format';
 import { useFamily, useLive } from '../lib/store';
+import { BillSheet, ContasView, GoalSheet, MetasView } from './Casa';
+
+type View = 'gastos' | 'contas' | 'metas';
 
 export default function Gastos() {
   const { me, members, byId, categories, catById, openSheet } = useFamily();
+  const [view, setView] = useState<View>('gastos');
+  const [billSheet, setBillSheet] = useState<'conta' | 'fixo' | null>(null);
+  const [goalSheet, setGoalSheet] = useState(false);
+  const [actions] = useIonActionSheet();
+  const onAdd = () => {
+    if (view === 'gastos') openSheet('gasto');
+    else if (view === 'metas') setGoalSheet(true);
+    else actions({ header: 'Adicionar', buttons: [
+      { text: 'Conta a vencer', handler: () => { setBillSheet('conta'); } },
+      { text: 'Gasto fixo (todo mês)', handler: () => { setBillSheet('fixo'); } },
+      { text: 'Cancelar', role: 'cancel' },
+    ] });
+  };
   const [ref, setRef] = useState(() => new Date());
   const [who, setWho] = useState<string | null>(null);
   const { from, to } = monthRange(ref);
@@ -40,8 +56,15 @@ export default function Gastos() {
         <IonToolbar>
           <IonTitle>Gastos</IonTitle>
           <IonButtons slot="end">
-            <IonButton onClick={() => openSheet('gasto')} aria-label="Novo gasto"><IonIcon icon={add} style={{ fontSize: 28 }} /></IonButton>
+            <IonButton onClick={onAdd} aria-label="Adicionar"><IonIcon icon={add} style={{ fontSize: 28 }} /></IonButton>
           </IonButtons>
+        </IonToolbar>
+        <IonToolbar>
+          <IonSegment value={view} onIonChange={(e) => setView(e.detail.value as View)}>
+            <IonSegmentButton value="gastos"><IonLabel>Gastos</IonLabel></IonSegmentButton>
+            <IonSegmentButton value="contas"><IonLabel>Contas</IonLabel></IonSegmentButton>
+            <IonSegmentButton value="metas"><IonLabel>Metas</IonLabel></IonSegmentButton>
+          </IonSegment>
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen>
@@ -49,6 +72,9 @@ export default function Gastos() {
           <IonToolbar><IonTitle size="large">Gastos</IonTitle></IonToolbar>
         </IonHeader>
 
+        {view === 'contas' && <ContasView />}
+        {view === 'metas' && <MetasView />}
+        {view === 'gastos' && <>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px' }} className="ui">
           <IonButton fill="clear" onClick={() => move(-1)} aria-label="Mês anterior"><IonIcon icon={chevronBack} /></IonButton>
           <b style={{ fontSize: 17 }}>{monthName(ref)}</b>
@@ -129,7 +155,7 @@ export default function Gastos() {
                       <IonLabel>
                         <h2>{e.note || c?.name || 'Gasto'}</h2>
                         <p style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <Avatar m={m} size={16} />{m?.name} · {c?.name}{e.source === 'compras' ? ' · lista' : ''}
+                          <Avatar m={m} size={16} />{m?.name} · {c?.name}{e.source === 'compras' ? ' · lista' : ''}{e.shared ? ' · casa' : ''}
                         </p>
                       </IonLabel>
                       <IonNote slot="end" className="num" style={{ color: 'var(--label)' }}>{money(e.amount)}</IonNote>
@@ -145,7 +171,10 @@ export default function Gastos() {
         ))}
         {all && list.length === 0 && <div className="empty">Nenhum gasto neste mês.</div>}
         <p className="footnote">Arraste um gasto seu para a esquerda para apagar.</p>
+        </>}
         <div className="pad-bottom" />
+        <BillSheet open={!!billSheet} fixedMode={billSheet === 'fixo'} onClose={() => setBillSheet(null)} />
+        <GoalSheet open={goalSheet} onClose={() => setGoalSheet(false)} />
       </IonContent>
     </IonPage>
   );

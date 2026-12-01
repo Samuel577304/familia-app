@@ -4,15 +4,17 @@ import {
   useIonToast,
 } from '@ionic/react';
 import {
-  car, cart, checkmarkCircle, ellipsisHorizontal, fastFood, flash, gameController, home, medkit, repeat, school, shirt,
+  car, cart, checkmarkCircle, ellipsisHorizontal, fastFood, flash, gameController, home, medkit, qrCode, repeat, school, shirt,
 } from 'ionicons/icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { sysColor } from '../lib/colors';
 import { isoDate, keywordOf, money, parseQuick } from '../lib/format';
+import { parseNfce, storeName } from '../lib/house';
 import { useFamily, type SheetKind } from '../lib/store';
 import type { TaskKind } from '../lib/types';
 import { PeopleChips } from './Avatar';
+import { QrScan } from './QrScan';
 
 const CAT_ICONS: Record<string, string> = {
   cart, 'fast-food': fastFood, car, home, medkit, 'game-controller': gameController, school, shirt, repeat,
@@ -21,7 +23,7 @@ const CAT_ICONS: Record<string, string> = {
 export const iconOf = (name: string) => CAT_ICONS[name] ?? ellipsisHorizontal;
 const icons = { checkmarkCircle, flash };
 
-function SheetShell({ title, open, onClose, canSave, onSave, children }: {
+export function SheetShell({ title, open, onClose, canSave, onSave, children }: {
   title: string; open: boolean; onClose: () => void; canSave: boolean; onSave: () => void; children: React.ReactNode;
 }) {
   return (
@@ -53,11 +55,14 @@ export function ExpenseSheet({ open, onClose, preset }: {
   const [cat, setCat] = useState<string | null>(null);
   const [catTouched, setCatTouched] = useState(false);
   const [date, setDate] = useState(isoDate(new Date()));
+  const [shared, setShared] = useState(false);
+  const [fromQr, setFromQr] = useState(false);
+  const [scan, setScan] = useState(false);
   const [toast] = useIonToast();
 
   useEffect(() => {
     if (!open) return;
-    setQuick(''); setCatTouched(false); setDate(isoDate(new Date()));
+    setQuick(''); setCatTouched(false); setDate(isoDate(new Date())); setShared(false); setFromQr(false);
     setAmount(preset?.amount ? String(preset.amount).replace('.', ',') : '');
     setNote(preset?.note ?? '');
     setCat(preset?.source === 'compras' ? categories.find((c) => c.name === 'Mercado')?.id ?? null : null);
@@ -79,12 +84,29 @@ export function ExpenseSheet({ open, onClose, preset }: {
     if (p.categoryId) setCat(p.categoryId);
   }, [note, rules, catTouched]);
 
+  // QR da NFC-e: valor e data quando o QR traz; a loja pelo CNPJ da chave
+  const onQr = useCallback(async (text: string) => {
+    setScan(false);
+    const n = parseNfce(text);
+    if (!n) { toast({ message: 'Esse QR não é de nota fiscal (NFC-e)', duration: 2200, position: 'top' }); return; }
+    setFromQr(true);
+    if (n.amount) setAmount(n.amount.toFixed(2).replace('.', ','));
+    if (n.date && n.date <= isoDate(new Date())) setDate(n.date);
+    toast({ message: n.amount ? 'Nota lida' : 'Nota lida. Este QR não traz o valor: digite o total da nota.',
+      duration: 2600, position: 'top', icon: icons.checkmarkCircle });
+    if (n.cnpj) {
+      const name = await storeName(n.cnpj);
+      if (name) setNote((v) => v || name);
+    }
+  }, [toast]);
+  const closeScan = useCallback(() => setScan(false), []);
+
   const value = Number(amount.replace(/\./g, '').replace(',', '.'));
   const ok = value > 0 && !!cat;
 
   const save = async () => {
     const row = await api.addExpense({ member_id: me.id, amount: value, category_id: cat, note: note || null,
-      spent_on: date, source: preset?.source ?? 'manual' });
+      spent_on: date, source: preset?.source ?? (fromQr ? 'qr' : 'manual'), shared });
     // aprende: a 1ª palavra da descrição passa a apontar para esta categoria
     const kw = keywordOf(note);
     if (kw.length >= 3 && cat && !rules.some((r) => r.keyword === kw && r.category_id === cat)) {
@@ -107,6 +129,12 @@ export function ExpenseSheet({ open, onClose, preset }: {
           </IonItem>
         </IonList>
         <p className="footnote">Escreva do jeito que fala. O app entende o valor, a data e a categoria.</p>
+        <div className="chips ui" style={{ marginTop: 10 }}>
+          <button type="button" className="pill-btn" onClick={() => setScan(true)}>
+            <IonIcon icon={qrCode} />Ler QR da nota fiscal
+          </button>
+        </div>
+        <QrScan open={scan} onClose={closeScan} onRead={onQr} />
       </>}
 
       <IonListHeader>Detalhes</IonListHeader>
@@ -121,11 +149,15 @@ export function ExpenseSheet({ open, onClose, preset }: {
           <IonInput aria-label="Descrição" placeholder="Opcional" value={note} style={{ textAlign: 'right' }}
             onIonInput={(e) => setNote(e.detail.value ?? '')} />
         </IonItem>
-        <IonItem lines="none">
+        <IonItem>
           <IonLabel>Data</IonLabel>
           <IonDatetimeButton datetime="exp-date" slot="end" />
         </IonItem>
+        <IonItem lines="none">
+          <IonToggle checked={shared} onIonChange={(e) => setShared(e.detail.checked)}>Conta da casa (dividir)</IonToggle>
+        </IonItem>
       </IonList>
+      {shared && <p className="footnote">Entra na divisão da casa: você pagou e cada um fica com a sua parte.</p>}
       <IonModal keepContentsMounted>
         <IonDatetime id="exp-date" presentation="date" locale="pt-BR" value={date} max={isoDate(new Date())}
           onIonChange={(e) => setDate(String(e.detail.value).slice(0, 10))} />

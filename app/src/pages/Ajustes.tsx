@@ -2,11 +2,12 @@ import {
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonPage, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, useIonAlert, useIonToast,
 } from '@ionic/react';
-import { helpCircle, keypad, location as locationIcon, notifications, people, phonePortrait } from 'ionicons/icons';
+import { cloudDownload, helpCircle, keypad, location as locationIcon, notifications, people, phonePortrait } from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { api } from '../lib/api';
 import { MEMBER_COLORS, SYSTEM_COLORS, sysColor } from '../lib/colors';
+import { lastBackup, exportSpreadsheet } from '../lib/backup';
 import { timeAgo } from '../lib/format';
 import { LIFE360_APP_STORE, LIFE360_PLAY_STORE, openLife360 } from '../lib/life360';
 import { isIOS } from '../lib/push';
@@ -17,7 +18,7 @@ import type { Device, ThemeMode } from '../lib/types';
 const EMOJIS = ['😎', '🌸', '🦖', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐙', '🌻', '⚽', '🎮', '🎸', '📚', '🍕', '🚀', '👑', '💜'];
 
 export default function Ajustes() {
-  const { me, switchPerson, openWelcome } = useFamily();
+  const { me, members, categories, switchPerson, openWelcome } = useFamily();
   const [alert] = useIonAlert();
   const [toast] = useIonToast();
   const set = (patch: Parameters<typeof api.updateMember>[1]) => api.updateMember(me.id, patch);
@@ -47,6 +48,17 @@ export default function Ajustes() {
     'sem-suporte': 'Este navegador não recebe notificações. No Android use o Chrome; no iPhone, o app instalado pelo Safari.',
     'ligado': 'Você recebe aviso de tarefa nova, tarefa feita por outra pessoa, recados, itens na lista e quando faltam 2 h para uma tarefa vencer.',
   };
+
+  // ---------- cópia de segurança ----------
+  const [backupAt, setBackupAt] = useState(lastBackup);
+  const [exporting, setExporting] = useState(false);
+  const doExport = async () => {
+    setExporting(true);
+    try { const f = await exportSpreadsheet(members, categories); say(`Planilha pronta: ${f}`); setBackupAt(lastBackup()); }
+    catch (e) { if ((e as Error).name !== 'AbortError') say(`Não consegui exportar: ${(e as Error).message}`); }
+    setExporting(false);
+  };
+  const backupOld = !backupAt || Date.now() - new Date(backupAt).getTime() > 30 * 86400_000;
 
   // ---------- Life360 ----------
   const whereIs = () => openLife360(() => alert({
@@ -146,6 +158,19 @@ export default function Ajustes() {
           </IonItem>
         </IonList>
         <p className="footnote">Abre o app do Life360. Este app não pede nem guarda a sua localização.</p>
+
+        <IonListHeader><IonLabel>Cópia de segurança</IonLabel></IonListHeader>
+        <IonList inset className="list-inset">
+          <IonItem button lines="none" disabled={exporting} onClick={doExport}>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-teal)' }}><IonIcon icon={cloudDownload} /></span>
+            <IonLabel>Exportar planilha</IonLabel>
+            <IonLabel slot="end" color="medium">{exporting ? 'Gerando…' : '.xlsx'}</IonLabel>
+          </IonItem>
+        </IonList>
+        <p className="footnote" style={backupOld ? { color: 'var(--sys-orange)' } : undefined}>
+          {backupAt ? `Última cópia neste aparelho: ${new Date(backupAt).toLocaleDateString('pt-BR')}. ` : 'Nenhuma cópia feita neste aparelho. '}
+          Gastos, tarefas, compras, recados, contas e metas num arquivo só. Guarde no celular ou na nuvem; todo dia 1º chega um lembrete.
+        </p>
 
         <IonListHeader><IonLabel>Conta</IonLabel></IonListHeader>
         <IonList inset className="list-inset">

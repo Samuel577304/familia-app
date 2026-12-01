@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Backend } from './backend';
 import { deviceLabel } from './device';
+import { isoDate } from './format';
 import type { Table } from './types';
 
 const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
@@ -13,6 +14,15 @@ function must(r: { data: unknown; error: { message: string } | null }): any {
   if (r.error) throw new Error(r.error.message);
   return r.data;
 }
+
+// numeric do Postgres chega como texto
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const nums = (rows: any[], ...keys: string[]) => rows.map((r) => {
+  const x = { ...r };
+  keys.forEach((k) => { if (x[k] != null) x[k] = Number(x[k]); });
+  return x;
+});
+const ym = (d: Date) => isoDate(d).slice(0, 7);
 
 export const live: Backend = {
   mode: 'live',
@@ -57,9 +67,8 @@ export const live: Backend = {
   async learnRule(keyword, category_id) { must(await sb.from('category_rules').upsert({ keyword, category_id })); },
 
   async expenses(from, to) {
-    return must(await sb.from('expenses').select('*').gte('spent_on', from).lte('spent_on', to)
-      .order('spent_on', { ascending: false }).order('created_at', { ascending: false }))
-      .map((e: { amount: string | number }) => ({ ...e, amount: Number(e.amount) }));
+    return nums(must(await sb.from('expenses').select('*').gte('spent_on', from).lte('spent_on', to)
+      .order('spent_on', { ascending: false }).order('created_at', { ascending: false })), 'amount');
   },
   async addExpense(e) {
     const row = must(await sb.from('expenses').insert(e).select().single());
@@ -125,6 +134,52 @@ export const live: Backend = {
     must(await sb.from('push_subscriptions').upsert({ ...sub, member_id: memberId, device_id: data.session?.user.id ?? null }));
   },
   async deletePush(endpoint) { must(await sb.from('push_subscriptions').delete().eq('endpoint', endpoint)); },
+
+  async sharedExpenses() {
+    return nums(must(await sb.from('expenses').select('*').eq('shared', true).order('spent_on', { ascending: false })), 'amount');
+  },
+  async split() { return nums(must(await sb.from('house_split').select('*')), 'pct'); },
+  async setSplit(rows) { must(await sb.from('house_split').upsert(rows)); },
+  async settlements() { return nums(must(await sb.from('settlements').select('*').order('created_at', { ascending: false })), 'amount'); },
+  async addSettlement(from_member, to_member, amount) { must(await sb.from('settlements').insert({ from_member, to_member, amount })); },
+
+  async bills() {
+    const since = new Date(Date.now() - 45 * 86400_000).toISOString();
+    return nums(must(await sb.from('bills').select('*').or(`paid_at.is.null,paid_at.gte.${since}`).order('due_on')), 'amount');
+  },
+  async addBill(b) { must(await sb.from('bills').insert(b)); },
+  async payBill(id, payer, amount) { must(await sb.rpc('pay_bill', { bill: id, payer, amount })); },
+  async deleteBill(id) { must(await sb.from('bills').delete().eq('id', id)); },
+
+  async fixed() { return nums(must(await sb.from('fixed_expenses').select('*').eq('active', true).order('day')), 'amount'); },
+  async addFixed(f) {
+    // o lançamento automático sai às 7h do dia; se o dia já passou neste mês, começa no mês que vem
+    const t = new Date();
+    const isToday = f.day === t.getDate();
+    const row = must(await sb.from('fixed_expenses').insert({ ...f, last_month: f.day <= t.getDate() ? ym(t) : null })
+      .select('id').single());
+    if (isToday) {
+      must(await sb.from('bills').insert({ title: f.title, amount: f.amount, due_on: isoDate(t), category_id: f.category_id,
+        fixed_id: row.id, created_by: f.member_id }));
+    }
+  },
+  async deleteFixed(id) { must(await sb.from('fixed_expenses').update({ active: false }).eq('id', id)); },
+
+  async goals() { return nums(must(await sb.from('goals').select('*').order('created_at')), 'target'); },
+  async addGoal(name, target, emoji, by) { must(await sb.from('goals').insert({ name, target, emoji, created_by: by })); },
+  async deleteGoal(id) { must(await sb.from('goals').delete().eq('id', id)); },
+  async deposits() { return nums(must(await sb.from('goal_deposits').select('*').order('created_at', { ascending: false })), 'amount'); },
+  async addDeposit(goal_id, member_id, amount) { must(await sb.from('goal_deposits').insert({ goal_id, member_id, amount })); },
+
+  async dump() {
+    const all = async (t: string, ...k: string[]) => nums(must(await sb.from(t).select('*').limit(10000)), ...k);
+    const [expenses, tasks, shopping, posts, bills, fixed, goals, deposits, settlements, split] = await Promise.all([
+      all('expenses', 'amount'), all('tasks'), all('shopping_items'), all('posts'), all('bills', 'amount'),
+      all('fixed_expenses', 'amount'), all('goals', 'target'), all('goal_deposits', 'amount'),
+      all('settlements', 'amount'), all('house_split', 'pct'),
+    ]);
+    return { expenses, tasks, shopping, posts, bills, fixed, goals, deposits, settlements, split };
+  },
 
   subscribe(table: Table, cb) {
     const ch = sb.channel(`rt-${table}-${Math.random()}`)

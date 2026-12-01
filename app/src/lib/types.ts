@@ -32,9 +32,12 @@ export interface Expense {
   category_id: string | null;
   note: string | null;
   spent_on: string; // YYYY-MM-DD
-  source: 'manual' | 'qr' | 'fixo' | 'compras';
+  source: 'manual' | 'qr' | 'fixo' | 'compras' | 'conta';
+  /** gasto da casa: entra na divisão (quem lançou é quem pagou) */
+  shared: boolean;
   created_at: string;
 }
+export type NewExpense = Omit<Expense, 'id' | 'created_at' | 'shared'> & { shared?: boolean };
 
 export type TaskKind = 'diaria' | 'semanal';
 export type TaskStatus = 'pendente' | 'feita' | 'vencida';
@@ -89,7 +92,35 @@ export interface Post {
   created_at: string;
 }
 
-export type Table = 'expenses' | 'tasks' | 'shopping_items' | 'posts' | 'members';
+export type Table = 'expenses' | 'tasks' | 'shopping_items' | 'posts' | 'members'
+  | 'house_split' | 'settlements' | 'fixed_expenses' | 'bills' | 'goals' | 'goal_deposits';
+
+/* ---------- Casa (Fase 2) ---------- */
+/** parte de cada pessoa nas contas da casa, em % (0 = não divide) */
+export interface SplitShare { member_id: string; pct: number }
+
+export interface Settlement { id: string; from_member: string; to_member: string; amount: number; created_at: string }
+
+export interface FixedExpense {
+  id: string; title: string; amount: number; day: number; category_id: string | null; member_id: string | null;
+  active: boolean; last_month: string | null; created_at: string;
+}
+
+export interface Bill {
+  id: string; title: string; amount: number; due_on: string; category_id: string | null; fixed_id: string | null;
+  created_by: string | null; paid_by: string | null; paid_at: string | null; expense_id: string | null; created_at: string;
+}
+export type NewBill = Pick<Bill, 'title' | 'amount' | 'due_on' | 'category_id' | 'created_by'>;
+export type NewFixed = Pick<FixedExpense, 'title' | 'amount' | 'day' | 'category_id' | 'member_id'>;
+
+export interface Goal { id: string; name: string; target: number; emoji: string; created_by: string | null; created_at: string }
+export interface GoalDeposit { id: string; goal_id: string; member_id: string; amount: number; created_at: string }
+
+/** tudo para a cópia de segurança */
+export interface Dump {
+  expenses: Expense[]; tasks: Task[]; shopping: ShoppingItem[]; posts: Post[]; bills: Bill[];
+  fixed: FixedExpense[]; goals: Goal[]; deposits: GoalDeposit[]; settlements: Settlement[]; split: SplitShare[];
+}
 
 export interface Device {
   id: string;

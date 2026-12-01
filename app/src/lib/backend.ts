@@ -1,5 +1,6 @@
 import type {
-  Category, CategoryRule, Device, Expense, Member, NewTask, Post, PushSub, Score, ShoppingItem, Table, Task,
+  Bill, Category, CategoryRule, Device, Dump, Expense, FixedExpense, Goal, GoalDeposit, Member, NewBill, NewExpense,
+  NewFixed, NewTask, Post, PushSub, Score, Settlement, ShoppingItem, SplitShare, Table, Task,
 } from './types';
 
 /** Tudo que as telas usam. Duas implementações: Supabase (live) e memória (teste). */
@@ -20,7 +21,7 @@ export interface Backend {
   learnRule(keyword: string, categoryId: string): Promise<void>;
 
   expenses(from: string, to: string): Promise<Expense[]>;
-  addExpense(e: Omit<Expense, 'id' | 'created_at'>): Promise<Expense>;
+  addExpense(e: NewExpense): Promise<Expense>;
   deleteExpense(id: string): Promise<void>;
 
   tasks(): Promise<Task[]>;
@@ -49,6 +50,30 @@ export interface Backend {
   vapidPublic(): Promise<string | null>;
   savePush(sub: PushSub, memberId: string): Promise<void>;
   deletePush(endpoint: string): Promise<void>;
+
+  /* ---------- Casa ---------- */
+  /** todos os gastos da casa (entram na divisão) */
+  sharedExpenses(): Promise<Expense[]>;
+  split(): Promise<SplitShare[]>;
+  setSplit(rows: SplitShare[]): Promise<void>;
+  settlements(): Promise<Settlement[]>;
+  addSettlement(from: string, to: string, amount: number): Promise<void>;
+  /** contas em aberto + pagas nos últimos 45 dias */
+  bills(): Promise<Bill[]>;
+  addBill(b: NewBill): Promise<void>;
+  /** marca como paga: vira gasto da casa no nome de quem pagou */
+  payBill(id: string, payer: string, amount: number): Promise<void>;
+  deleteBill(id: string): Promise<void>;
+  fixed(): Promise<FixedExpense[]>;
+  addFixed(f: NewFixed): Promise<void>;
+  deleteFixed(id: string): Promise<void>;
+  goals(): Promise<Goal[]>;
+  addGoal(name: string, target: number, emoji: string, by: string): Promise<void>;
+  deleteGoal(id: string): Promise<void>;
+  deposits(): Promise<GoalDeposit[]>;
+  addDeposit(goalId: string, memberId: string, amount: number): Promise<void>;
+  /** cópia de segurança: tudo da família */
+  dump(): Promise<Dump>;
 
   /** avisa quando a tabela muda (outro aparelho ou este) */
   subscribe(table: Table, cb: () => void): () => void;

@@ -5,3 +5,12 @@ dist/
 *.local.sql
 # notas internas com dados da fam铆lia (reposit贸rio p煤blico)
 docs/PASSAGEM.md
+
+# foto pessoal de refer阯cia (reposit髍io p鷅lico)
+design/ref/
+
+# c贸pias de seguran莽a: ficam s贸 no aparelho, nunca no reposit贸rio
+*.xlsx
+*.xls
+*.csv
+familia-copia-*
