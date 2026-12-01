@@ -44,7 +44,7 @@ export const live: Backend = {
     return ok;
   },
 
-  async members() { return must(await sb.from('members').select('id,name,color,emoji,theme,sort').order('sort')); },
+  async members() { return must(await sb.from('members').select('id,name,color,emoji,theme,sort,welcome').order('sort')); },
   async updateMember(id, patch) { must(await sb.from('members').update(patch).eq('id', id)); },
   async hasPin(id) { return must(await sb.rpc('member_has_pin', { member: id })) as boolean; },
   async verifyPin(id, pin) { return must(await sb.rpc('verify_pin', { member: id, pin })) as boolean; },

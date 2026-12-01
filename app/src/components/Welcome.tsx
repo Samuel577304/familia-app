@@ -24,7 +24,7 @@ export function Welcome({ me, open, onClose }: { me: Member; open: boolean; onCl
     <IonModal isOpen={open} onDidDismiss={close} className="sheet welcome" canDismiss>
       <IonContent>
         <div className="welcome-body">
-          <h1 className="welcome-title">Bem-vindo(a),<br />{me.name}</h1>
+          <h1 className="welcome-title">{me.welcome ?? 'Bem-vindo'},<br />{me.name}</h1>
           <div className="welcome-rows">
             {ROWS.map((r) => (
               <div key={r.title} className="welcome-row">

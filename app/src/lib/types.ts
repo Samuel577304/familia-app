@@ -7,6 +7,8 @@ export interface Member {
   emoji: string;
   theme: ThemeMode;
   sort: number;
+  /** saudação da tela de boas-vindas */
+  welcome?: 'Bem-vindo' | 'Bem-vinda';
 }
 
 export interface Category {
