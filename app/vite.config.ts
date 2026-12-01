@@ -1,13 +1,44 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ command }) => ({
+// Segurança do site publicado (o GitHub Pages não manda cabeçalhos, então vai por <meta>):
+// só carrega código do próprio site e só conversa com o Supabase deste projeto e a BrasilAPI.
+// Fica fora do modo de desenvolvimento (o Vite usa scripts e conexões próprias ali).
+function csp(supabaseUrl: string): Plugin {
+  const sb = /^https:\/\/([a-z0-9.-]+)/i.exec(supabaseUrl)?.[1] ?? '';
+  const api = sb ? ` https://${sb} wss://${sb}` : '';
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'", // o Ionic aplica estilos em linha
+    `img-src 'self' data: blob:${sb ? ` https://${sb}` : ''}`,
+    `connect-src 'self' data:${api} https://brasilapi.com.br`, // data: = ícones do Ionic
+    "worker-src 'self' blob:", // leitor de QR roda num worker criado em blob:
+    "media-src 'self' blob:",
+    "font-src 'self' data:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+  return {
+    name: 'familia-csp',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' },
+      { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' },
+    ],
+  };
+}
+
+export default defineConfig(({ command, mode }) => ({
   // no GitHub Pages o app fica em /familia-app/; as rotas precisam ficar dentro dele
   base: command === 'build' ? '/familia-app/' : '/',
   build: { target: 'es2022' },
   plugins: [
     react(),
+    csp(loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL ?? ''), // loadEnv também lê as variáveis do Actions
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],

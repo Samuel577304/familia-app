@@ -8,9 +8,18 @@ self.addEventListener('push', (event) => {
     icon: 'icon-192.png',
     badge: 'icon-192.png',
     // url relativa ao app: 'inicio/agenda', '?abrir=gasto'…
-    data: { url: d.url ? new URL(d.url, self.registration.scope).href : self.registration.scope },
+    data: { url: safeUrl(d.url) },
   }));
 });
+
+// só abre endereços do próprio app; qualquer outro vira a tela inicial
+function safeUrl(u) {
+  try {
+    const url = new URL(u || '', self.registration.scope);
+    if (url.origin === self.location.origin && url.href.startsWith(self.registration.scope)) return url.href;
+  } catch { /* endereço inválido */ }
+  return self.registration.scope;
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

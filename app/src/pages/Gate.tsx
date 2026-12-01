@@ -90,7 +90,9 @@ export function PinPage({ member, onOk, onBack }: { member: Member; onOk: () => 
     setPin(p);
     if (p.length < 4) return;
     if (hasPin) {
-      if (await api.verifyPin(member.id, p)) onOk(); else fail('PIN incorreto');
+      try {
+        if (await api.verifyPin(member.id, p)) onOk(); else fail('PIN incorreto');
+      } catch (e) { fail((e as Error).message); } // ex.: muitas tentativas, espere 15 min
     } else if (first === null) {
       setTimeout(() => { setFirst(p); setPin(''); setMsg(''); }, 150);
     } else if (first === p) {

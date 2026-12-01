@@ -16,6 +16,12 @@ function same(a: string, b: string) {
   return d === 0;
 }
 
+// só envia para os serviços de push dos navegadores (Google, Apple, Mozilla, Microsoft)
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/i;
+function pushHost(endpoint: string) {
+  try { const u = new URL(endpoint); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname); } catch { return false; }
+}
+
 async function config() {
   const { data, error } = await sb.rpc('push_config_get');
   if (error) throw error;
@@ -65,8 +71,11 @@ async function build(table: string, op: string, r: Rec): Promise<Msg | null> {
 
 Deno.serve(async (req) => {
   try {
+    if (req.method !== 'POST') return new Response('forbidden', { status: 403 });
     const cfg = await config();
-    if (!same(req.headers.get('x-notify-secret') ?? '', cfg.notify_secret)) {
+    // só o banco conhece o segredo (64 caracteres); segredo vazio ou curto nunca abre a porta
+    const secret = String(cfg.notify_secret ?? '');
+    if (secret.length < 32 || !same(req.headers.get('x-notify-secret') ?? '', secret)) {
       return new Response('forbidden', { status: 403 });
     }
     const { table, op, record } = await req.json();
@@ -90,6 +99,7 @@ Deno.serve(async (req) => {
     const { data: subs } = await sb.from('push_subscriptions').select('*').in('member_id', msg.to);
     const payload = JSON.stringify({ title: msg.title, body: msg.body, tag: msg.tag, url: msg.url });
     const results = await Promise.all((subs ?? []).map(async (s) => {
+      if (!pushHost(s.endpoint)) return 'endereço recusado';
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,
           { TTL: 60 * 60 * 12, urgency: 'high' });
@@ -103,6 +113,6 @@ Deno.serve(async (req) => {
     return Response.json({ sent: results.filter((x) => x === 'ok').length, results });
   } catch (e) {
     console.error(e);
-    return new Response(String((e as Error).message ?? e), { status: 500 });
+    return new Response('erro', { status: 500 }); // detalhes só no log do Supabase
   }
 });
