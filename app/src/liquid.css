@@ -249,3 +249,17 @@ ion-segment::after, ion-list.list-inset::after, .stat::after, .quick::after, .bi
   background:var(--fill); box-shadow:inset 0 0 0 .5px var(--lg-border); }
 .owe { display:flex; align-items:center; gap:8px; }
 .owe .arrow { color:var(--label2); font-size:15px; }
+
+/* ---------- Fase 3 ---------- */
+/* aviso discreto de sem internet: cápsula de vidro no topo */
+.net-pill { position:fixed; z-index:30000; left:0; right:0; margin:0 auto; width:fit-content; top:calc(env(safe-area-inset-top, 0px) + 8px);
+  display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:600;
+  color:var(--label); white-space:nowrap; pointer-events:none; animation:pop .5s var(--spring-smooth) both; }
+.net-pill ion-icon { font-size:15px; color:var(--sys-orange); }
+/* botões dentro de um cartão (Sim / Não, Adicionar / Agora não) */
+.card-actions { display:flex; gap:8px; margin-top:10px; }
+.card-actions .pill-btn { padding:6px 14px; }
+.card-actions .pill-btn:not(.fill) { color:var(--label); background:var(--fill, rgba(120,120,128,.2)); }
+/* foto da tarefa */
+.photo-view { display:block; width:calc(100% - 32px); margin:16px; border-radius:var(--radius); box-shadow:var(--lg-shadow);
+  animation:pop .5s var(--spring-smooth) both; }

@@ -1,14 +1,16 @@
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonItemOption, IonItemOptions, IonItemSliding,
   IonLabel, IonList, IonListHeader, IonNote, IonPage, IonSegment, IonSegmentButton, IonTitle, IonToolbar, useIonActionSheet,
+  useIonToast,
 } from '@ionic/react';
-import { add, chevronBack, chevronForward } from 'ionicons/icons';
+import { add, checkmarkCircle, chevronBack, chevronForward, helpCircle, trendingUp } from 'ionicons/icons';
 import { useMemo, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { iconOf } from '../components/Sheets';
 import { api } from '../lib/api';
 import { sysColor } from '../lib/colors';
-import { dayLabel, money, monthName, monthRange } from '../lib/format';
+import { dayLabel, isoDate, money, monthName, monthRange } from '../lib/format';
+import { forecast, forgottenSubs } from '../lib/insights';
 import { useFamily, useLive } from '../lib/store';
 import { BillSheet, ContasView, GoalSheet, MetasView } from './Casa';
 
@@ -47,6 +49,27 @@ export default function Gastos() {
     list.forEach((e) => map.set(e.spent_on, [...(map.get(e.spent_on) ?? []), e]));
     return [...map.entries()];
   }, [list]);
+
+  // previsão do mês e assinaturas esquecidas (só no mês atual, família toda)
+  const [fixed] = useLive(['fixed_expenses'], api.fixed);
+  const [answers] = useLive(['subscription_answers'], api.subAnswers);
+  const subsFrom = isoDate(new Date(new Date().getFullYear(), new Date().getMonth() - 3, 1));
+  const [last4] = useLive(['expenses'], () => api.expenses(subsFrom, isoDate(new Date())), [subsFrom]);
+  const fc = isThisMonth && all && fixed ? forecast(all, fixed, categories) : null;
+  const subs = useMemo(() => (fixed && answers && last4 ? forgottenSubs(last4, fixed, answers) : []), [fixed, answers, last4]);
+  const [toast] = useIonToast();
+  const monthShort = (ym: string) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1)
+    .toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  const keepSub = async (s: (typeof subs)[number]) => {
+    await api.addFixed({ title: s.title, amount: s.amount, day: s.day, category_id: s.category_id, member_id: s.member_id });
+    await api.answerSub(s.key, 'sim', me.id);
+    toast({ message: `${s.title} virou gasto fixo`, duration: 1800, position: 'top', icon: checkmarkCircle });
+  };
+  const dropSub = async (s: (typeof subs)[number]) => {
+    await api.answerSub(s.key, 'nao', me.id);
+    await api.addTask({ title: `Cancelar ${s.title}`, kind: 'semanal', people: [me.id], repeat: false, createdBy: me.id });
+    toast({ message: 'Lembrete criado em Tarefas', duration: 1800, position: 'top', icon: checkmarkCircle });
+  };
 
   const move = (n: number) => setRef((d) => new Date(d.getFullYear(), d.getMonth() + n, 1));
 
@@ -105,6 +128,38 @@ export default function Gastos() {
             </div>
           )}
         </div>
+
+        {fc && !who && (
+          <div className="stat" style={{ margin: '12px 16px 0' }}>
+            <div className="t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <IonIcon icon={trendingUp} aria-hidden />Previsão
+            </div>
+            <div style={{ fontSize: 17, marginTop: 4 }}>Nesse ritmo, o mês fecha em <b className="num">{money(fc.total)}</b></div>
+            {fc.limits > 0 && (
+              <div className="s num" style={{ marginTop: 4, color: fc.diff > 0 ? 'var(--sys-red)' : 'var(--sys-green)' }}>
+                {fc.diff > 0 ? `${money(fc.diff)} acima` : `${money(-fc.diff)} abaixo`} da soma dos limites ({money(fc.limits)})
+              </div>
+            )}
+          </div>
+        )}
+
+        {isThisMonth && !who && subs.length > 0 && (
+          <IonList inset className="list-inset" style={{ marginTop: 16 }}>
+            {subs.map((s, i) => (
+              <IonItem key={s.key} lines={i === subs.length - 1 ? 'none' : 'inset'}>
+                <span slot="start" className="sq" style={{ background: 'var(--sys-teal)' }}><IonIcon icon={helpCircle} /></span>
+                <IonLabel className="ion-text-wrap">
+                  <h2>Ainda usa {s.title}?</h2>
+                  <p>{money(s.amount)} todo mês desde {monthShort(s.since)}.</p>
+                  <div className="card-actions">
+                    <button type="button" className="pill-btn fill" onClick={() => keepSub(s)}>Sim</button>
+                    <button type="button" className="pill-btn" onClick={() => dropSub(s)}>Não</button>
+                  </div>
+                </IonLabel>
+              </IonItem>
+            ))}
+          </IonList>
+        )}
 
         {byCat.length > 0 && <>
           <IonListHeader><IonLabel>Por categoria</IonLabel></IonListHeader>

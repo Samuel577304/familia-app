@@ -1,11 +1,15 @@
 name: Manter o banco acordado
-# O Supabase grátis pausa o projeto depois de 7 dias sem uso. A cada 3 dias, uma leitura barata
-# (RPC ping, devolve só a hora do servidor, nenhum dado da família) mantém o projeto ativo.
+# O Supabase grátis pausa o projeto depois de 7 dias sem uso. Duas camadas mantêm ele ativo:
+# 1) aqui: a cada 3 dias, uma leitura barata (RPC ping, devolve só a hora do servidor, nenhum dado da família);
+# 2) no próprio banco: o cron "acordado" chama a Edge Function todo dia, e ela lê o banco pela API.
+# O GitHub desliga agendamentos de repositório público após 60 dias sem atividade. O 2º passo reativa
+# este workflow pela API (sem commits falsos); se o GitHub ainda assim desligar, a camada 2 segue sozinha.
 on:
   schedule:
     - cron: '17 11 */3 * *'
   workflow_dispatch:
-permissions: {}
+permissions:
+  actions: write
 jobs:
   ping:
     runs-on: ubuntu-latest
@@ -17,3 +21,7 @@ jobs:
         run: |
           curl -fsS --retry 3 --retry-delay 20 -X POST "$URL/rest/v1/rpc/ping" \
             -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}'
+      - name: Manter este agendamento ligado (sem commits)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/acordar-banco.yml/enable"

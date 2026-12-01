@@ -7,7 +7,7 @@ import webpush from 'npm:web-push@3.6.7';
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 type Rec = Record<string, string | null>;
-interface Msg { to: string[]; title: string; body: string; tag: string }
+interface Msg { to: string[]; title: string; body: string; tag: string; url?: string }
 
 function same(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -35,8 +35,8 @@ async function build(table: string, op: string, r: Rec): Promise<Msg | null> {
 
   // avisos montados pelo próprio banco (contas, gastos fixos, cópia do mês); to = null → todos
   if (op === 'CUSTOM') {
-    const c = r as unknown as { to: string[] | null; title: string; body: string; tag: string };
-    return { to: c.to?.length ? c.to : all, title: c.title, body: c.body, tag: c.tag };
+    const c = r as unknown as { to: string[] | null; title: string; body: string; tag: string; url?: string };
+    return { to: c.to?.length ? c.to : all, title: c.title, body: c.body, tag: c.tag, url: c.url };
   }
   if (table === 'tasks' && op === 'INSERT') {
     if (r.assignee_id === r.created_by) return null;
@@ -46,7 +46,8 @@ async function build(table: string, op: string, r: Rec): Promise<Msg | null> {
   if (table === 'tasks' && op === 'UPDATE') {
     if (r.done_by === r.assignee_id) return null;
     return { to: except([r.assignee_id, r.created_by], r.done_by), title: 'Tarefa concluída',
-      body: `${name(r.done_by)} fez "${r.title}"`, tag: `task-${r.id}` };
+      body: `${name(r.done_by)} fez "${r.title}"${r.photo_path ? ' (com foto)' : ''}`, tag: `task-${r.id}`,
+      url: r.photo_path ? 'tarefas?ver=historico' : undefined };
   }
   if (table === 'tasks' && op === 'REMINDER') {
     return { to: [r.assignee_id!], title: 'Faltam 2 horas', body: `${r.title} vence logo.`, tag: `task-${r.id}` };
@@ -69,14 +70,25 @@ Deno.serve(async (req) => {
       return new Response('forbidden', { status: 403 });
     }
     const { table, op, record } = await req.json();
+    // INIT: chamada diária do cron "acordado" (a leitura acima já passa pela API do banco)
     if (op === 'INIT') return Response.json({ ok: true });
+    // CLEANUP: apaga fotos de tarefa com mais de 30 dias (o Storage não deixa apagar por SQL)
+    if (op === 'CLEANUP') {
+      const { data: names } = await sb.rpc('old_task_photos');
+      const list = (names ?? []) as string[];
+      if (list.length) {
+        await sb.storage.from('task-photos').remove(list);
+        await sb.from('tasks').update({ photo_path: null }).in('photo_path', list);
+      }
+      return Response.json({ removed: list.length });
+    }
 
     const msg = await build(table, op, record ?? {});
     if (!msg || !msg.to.length) return Response.json({ sent: 0 });
 
     webpush.setVapidDetails('mailto:familia-app@users.noreply.github.com', cfg.vapid_public, cfg.vapid_private);
     const { data: subs } = await sb.from('push_subscriptions').select('*').in('member_id', msg.to);
-    const payload = JSON.stringify({ title: msg.title, body: msg.body, tag: msg.tag });
+    const payload = JSON.stringify({ title: msg.title, body: msg.body, tag: msg.tag, url: msg.url });
     const results = await Promise.all((subs ?? []).map(async (s) => {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,

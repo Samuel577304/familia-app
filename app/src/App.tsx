@@ -1,6 +1,6 @@
 import { IonApp, IonIcon, IonLabel, IonRouterOutlet, IonSegment, IonSegmentButton, IonTabBar, IonTabButton, IonTabs, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
-import { cart, cartOutline, home, homeOutline, listCircle, listCircleOutline, settings, settingsOutline, wallet, walletOutline } from 'ionicons/icons';
+import { cart, cartOutline, cloudOfflineOutline, home, homeOutline, listCircle, listCircleOutline, settings, settingsOutline, wallet, walletOutline } from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Redirect, Route, useHistory, useLocation } from 'react-router-dom';
 import { GlobalSheets } from './components/Sheets';
@@ -8,8 +8,10 @@ import { Wallpaper } from './components/Wallpaper';
 import { Welcome, welcomeSeen } from './components/Welcome';
 import { api } from './lib/api';
 import { applyTheme } from './lib/colors';
-import { FamilyProvider, type SheetKind } from './lib/store';
+import { useNetStatus } from './lib/offline';
+import { FamilyProvider, useFamily, type SheetKind } from './lib/store';
 import type { Member } from './lib/types';
+import Agenda from './pages/Agenda';
 import Ajustes from './pages/Ajustes';
 import Compras from './pages/Compras';
 import Gastos from './pages/Gastos';
@@ -20,6 +22,21 @@ import Tarefas from './pages/Tarefas';
 setupIonicReact({ mode: 'ios', rippleEffect: false, swipeBackEnabled: true });
 
 const ME_KEY = 'familia.me';
+// endereço com que o app abriu (a notificação "Gastou algo hoje?" abre com ?abrir=gasto)
+const START = new URL(location.href);
+const BASE = import.meta.env.BASE_URL;
+
+/** aviso discreto quando não há internet */
+function NetPill() {
+  const { online, pending } = useNetStatus();
+  if (online && !pending) return null;
+  return (
+    <div className="net-pill glass" role="status">
+      <IonIcon icon={cloudOfflineOutline} aria-hidden />
+      {!online ? (pending ? 'Sem internet, vamos enviar depois' : 'Sem internet') : 'Enviando…'}
+    </div>
+  );
+}
 
 const TABS = [
   { id: 'inicio', label: 'Início', on: home, off: homeOutline },
@@ -33,11 +50,28 @@ function Tabs() {
   const path = useLocation().pathname;
   const history = useHistory();
   const current = TABS.find((t) => path.startsWith(`/${t.id}`))?.id ?? 'inicio';
+  const { openSheet } = useFamily();
+  // abrir pela notificação: ?abrir=gasto abre o Novo gasto; outro endereço do app troca de tela
+  useEffect(() => {
+    const go = (u: URL) => {
+      if (u.searchParams.get('abrir') === 'gasto') { openSheet('gasto'); return; }
+      const p = u.pathname.startsWith(BASE) ? `/${u.pathname.slice(BASE.length)}` : u.pathname;
+      if (p.length > 1) history.push(p + u.search);
+    };
+    if (START.searchParams.get('abrir')) {
+      go(START); START.searchParams.delete('abrir');
+      window.history.replaceState(null, '', START.pathname);
+    }
+    const onMsg = (e: MessageEvent) => { if (e.data?.type === 'abrir' && e.data.url) go(new URL(e.data.url)); };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
+  }, [history, openSheet]);
   return (
     <>
       <IonTabs>
         <IonRouterOutlet>
           <Route exact path="/inicio" component={Home} />
+          <Route exact path="/inicio/agenda" component={Agenda} />
           <Route exact path="/tarefas" component={Tarefas} />
           <Route exact path="/gastos" component={Gastos} />
           <Route exact path="/compras" component={Compras} />
@@ -110,5 +144,5 @@ export default function App() {
     </FamilyProvider>
   );
 
-  return <IonApp><Wallpaper />{body}</IonApp>;
+  return <IonApp><Wallpaper />{body}<NetPill /></IonApp>;
 }

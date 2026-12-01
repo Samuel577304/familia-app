@@ -1,7 +1,7 @@
 import type { Backend } from './backend';
 import type {
-  Bill, Category, CategoryRule, Expense, FixedExpense, Goal, GoalDeposit, Member, Post, Settlement, ShoppingItem, SplitShare,
-  Table, Task,
+  Bill, Category, CategoryRule, Expense, FamilyEvent, FixedExpense, Goal, GoalDeposit, Member, Post, Settlement, ShoppingItem,
+  SplitShare, SubAnswer, Table, Task,
 } from './types';
 import { addDays, isoDate } from './format';
 import { deviceLabel } from './device';
@@ -11,6 +11,8 @@ const uid = () => crypto.randomUUID();
 const now = () => new Date();
 const listeners = new Map<Table, Set<() => void>>();
 const emit = (t: Table) => listeners.get(t)?.forEach((cb) => cb());
+// simula a falta de internet nas gravações (para testar a fila do modo sem internet)
+const net = () => { if (!navigator.onLine) throw new TypeError('Failed to fetch'); };
 
 const members: Member[] = [
   { id: 'm1', name: 'Pessoa 1', color: 'blue', emoji: '🙂', theme: 'system', sort: 1 },
@@ -45,7 +47,18 @@ let expenses: Expense[] = [
   exp('m1', 245.9, 'c1', 'Mercado do mês', 0, true), exp('m2', 32, 'c2', 'Padaria', 0), exp('m1', 18.5, 'c3', 'Uber', 1),
   exp('m3', 45, 'c6', 'Cinema', 2), exp('m2', 89.9, 'c5', 'Farmácia', 3), exp('m4', 25, 'c2', 'Lanche escola', 3),
   exp('m1', 55.9, 'c9', 'Netflix', 5, true), exp('m2', 410, 'c1', 'Atacadão', 8, true),
+  exp('m3', 88, 'c2', 'iFood', 0),
+  // histórico de 9 semanas (média para o alerta de fora do padrão)
+  ...Array.from({ length: 9 }, (_, w) => [
+    exp('m2', 38 + (w % 3) * 6, 'c2', 'Padaria', 7 * (w + 1) + 2), exp('m1', 22 + (w % 2) * 9, 'c3', 'Uber', 7 * (w + 1) + 4),
+  ]).flat(),
 ];
+// assinatura esquecida: mesmo gasto nos 3 meses anteriores e não é gasto fixo
+for (let k = 1; k <= 3; k++) {
+  const d = new Date(now().getFullYear(), now().getMonth() - k, 8);
+  expenses.push({ id: uid(), member_id: 'm2', amount: k === 2 ? 21.9 : 19.9, category_id: 'c9', note: 'Spotify',
+    spent_on: isoDate(d), source: 'manual', shared: false, created_at: d.toISOString() });
+}
 
 // ---------- Casa ----------
 let split: SplitShare[] = [{ member_id: 'm1', pct: 50 }, { member_id: 'm2', pct: 50 }];
@@ -88,9 +101,16 @@ let tasks: Task[] = [
 ];
 
 let shopping: ShoppingItem[] = [
-  ['Leite', '2 caixas', 'm2'], ['Pão de forma', null, 'm3'], ['Detergente', null, 'm2'], ['Banana', '1 dúzia', 'm4'],
+  ['Pão de forma', null, 'm3'], ['Detergente', null, 'm2'], ['Banana', '1 dúzia', 'm4'],
 ].map(([name, qty, by]) => ({ id: uid(), name: name!, qty, added_by: by, created_at: now().toISOString(),
   bought_by: null, bought_at: null, expense_id: null }));
+// histórico de compras: leite a cada ~7 dias, café a cada ~15 (a lista se adianta)
+const boughtAgo = (name: string, d: number): ShoppingItem => ({ id: uid(), name, qty: null, added_by: 'm2',
+  created_at: addDays(now(), -d - 1).toISOString(), bought_by: 'm2', bought_at: addDays(now(), -d).toISOString(), expense_id: 'x' });
+const history: ShoppingItem[] = [
+  ...[7, 14, 22, 28].map((d) => boughtAgo('Leite', d)), ...[3, 18, 33].map((d) => boughtAgo('Café', d)),
+  ...[5, 40].map((d) => boughtAgo('Azeite', d)),
+];
 
 let posts: Post[] = [
   { id: uid(), member_id: 'm2', body: 'Janta hoje às 19h 🍝', created_at: hours(-1) },
@@ -98,6 +118,17 @@ let posts: Post[] = [
 ];
 
 const series = new Map<string, { people: string[]; next: number }>();
+const photos = new Map<string, string>();
+let answers: SubAnswer[] = [];
+// agenda de exemplo: compromisso na próxima quinta 15h, reunião em 5 dias, aniversário em 10 dias
+const nextThu = addDays(now(), ((4 - now().getDay() + 7) % 7) || 7);
+const ev = (title: string, kind: FamilyEvent['kind'], on: Date, at: string | null, member: string | null): FamilyEvent =>
+  ({ id: uid(), title, kind, on_date: isoDate(on), at_time: at, member_id: member, created_by: 'm2', created_at: now().toISOString() });
+let events: FamilyEvent[] = [
+  ev('Dentista', 'compromisso', nextThu, '15:00', 'm3'), ev('Reunião da escola', 'compromisso', addDays(now(), 5), '19:30', null),
+  ev('Pessoa 2', 'aniversario', new Date(1988, addDays(now(), 10).getMonth(), addDays(now(), 10).getDate()), null, 'm2'),
+  ev('Vó', 'aniversario', new Date(1950, addDays(now(), 40).getMonth(), addDays(now(), 40).getDate()), null, null),
+];
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 60));
 
 export const mock: Backend = {
@@ -128,7 +159,8 @@ export const mock: Backend = {
   expenses: (from, to) => wait(expenses.filter((e) => e.spent_on >= from && e.spent_on <= to)
     .sort((a, b) => b.spent_on.localeCompare(a.spent_on) || b.created_at.localeCompare(a.created_at))),
   async addExpense(e) {
-    const row: Expense = { ...e, shared: e.shared ?? false, id: uid(), created_at: now().toISOString() };
+    net();
+    const row: Expense = { ...e, shared: e.shared ?? false, id: e.id ?? uid(), created_at: now().toISOString() };
     expenses = [row, ...expenses]; emit('expenses'); return row;
   },
   async deleteExpense(id) { expenses = expenses.filter((e) => e.id !== id); emit('expenses'); },
@@ -144,10 +176,15 @@ export const mock: Backend = {
       status: 'pendente', done_by: null, done_at: null }, ...tasks];
     emit('tasks');
   },
-  async completeTask(id, by) {
+  async completeTask(id, by, photoPath) {
     const t = tasks.find((x) => x.id === id)!;
-    Object.assign(t, { status: 'feita', done_by: by, done_at: now().toISOString() }); emit('tasks');
+    Object.assign(t, { status: 'feita', done_by: by, done_at: now().toISOString(), photo_path: photoPath ?? null }); emit('tasks');
   },
+  async uploadTaskPhoto(taskId, photo) {
+    const url = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(photo); });
+    const path = `${taskId}.jpg`; photos.set(path, url); return path;
+  },
+  photoUrl: async (path) => photos.get(path) ?? null,
   async deleteTask(id, stopSeries) {
     const t = tasks.find((x) => x.id === id);
     if (t?.series_id && stopSeries) series.delete(t.series_id);
@@ -167,23 +204,29 @@ export const mock: Backend = {
   },
 
   shopping: () => wait(shopping.filter((s) => !s.expense_id)),
-  async addShopping(name, qty, by) {
-    shopping = [{ id: uid(), name, qty, added_by: by, created_at: now().toISOString(), bought_by: null,
+  shoppingHistory: (days) => wait([...history, ...shopping].filter((s) => s.bought_at && s.bought_at >= addDays(now(), -days).toISOString())
+    .sort((a, b) => a.bought_at!.localeCompare(b.bought_at!))),
+  async addShopping(name, qty, by, id) {
+    net();
+    shopping = [{ id: id ?? uid(), name, qty, added_by: by, created_at: now().toISOString(), bought_by: null,
       bought_at: null, expense_id: null }, ...shopping];
     emit('shopping_items');
   },
   async setBought(id, by) {
+    net();
     Object.assign(shopping.find((s) => s.id === id)!, { bought_by: by, bought_at: by ? now().toISOString() : null });
     emit('shopping_items');
   },
   async deleteShopping(id) { shopping = shopping.filter((s) => s.id !== id); emit('shopping_items'); },
   async linkShopping(ids, expenseId) {
+    net();
     shopping.forEach((s) => { if (ids.includes(s.id)) s.expense_id = expenseId; }); emit('shopping_items');
   },
 
   posts: () => wait([...posts].sort((a, b) => b.created_at.localeCompare(a.created_at))),
-  async addPost(member_id, body) {
-    posts = [{ id: uid(), member_id, body, created_at: now().toISOString() }, ...posts]; emit('posts');
+  async addPost(member_id, body, id) {
+    net();
+    posts = [{ id: id ?? uid(), member_id, body, created_at: now().toISOString() }, ...posts]; emit('posts');
   },
   async deletePost(id) { posts = posts.filter((p) => p.id !== id); emit('posts'); },
 
@@ -231,6 +274,15 @@ export const mock: Backend = {
   deposits: () => wait([...deposits].sort((a, b) => b.created_at.localeCompare(a.created_at))),
   async addDeposit(goal_id, member_id, amount) {
     deposits = [{ id: uid(), goal_id, member_id, amount, created_at: now().toISOString() }, ...deposits]; emit('goal_deposits');
+  },
+  events: () => wait([...events].sort((a, b) => a.on_date.localeCompare(b.on_date))),
+  async addEvent(e) { events = [...events, { ...e, id: uid(), created_at: now().toISOString() }]; emit('events'); },
+  async updateEvent(id, e) { Object.assign(events.find((x) => x.id === id)!, e); emit('events'); },
+  async deleteEvent(id) { events = events.filter((x) => x.id !== id); emit('events'); },
+  subAnswers: () => wait(answers),
+  async answerSub(key, answer, by) {
+    answers = [...answers.filter((a) => a.key !== key), { key, answer, answered_by: by, answered_at: now().toISOString() }];
+    emit('subscription_answers');
   },
   dump: () => wait({ expenses, tasks, shopping, posts, bills, fixed, goals, deposits, settlements, split }),
 

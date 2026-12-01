@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Backend } from './backend';
 import { deviceLabel } from './device';
 import { isoDate } from './format';
-import type { Table } from './types';
+import type { FamilyEvent, Table } from './types';
 
 const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true },
@@ -94,9 +94,18 @@ export const live: Backend = {
       }));
     }
   },
-  async completeTask(id, by) {
-    must(await sb.from('tasks').update({ status: 'feita', done_by: by, done_at: new Date().toISOString() })
-      .eq('id', id).eq('status', 'pendente'));
+  async completeTask(id, by, photoPath) {
+    must(await sb.from('tasks').update({ status: 'feita', done_by: by, done_at: new Date().toISOString(),
+      ...(photoPath ? { photo_path: photoPath } : {}) }).eq('id', id).eq('status', 'pendente'));
+  },
+  async uploadTaskPhoto(taskId, photo) {
+    const path = `${taskId}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+    must(await sb.storage.from('task-photos').upload(path, photo, { contentType: 'image/jpeg', upsert: false }));
+    return path;
+  },
+  async photoUrl(path) {
+    const { data } = await sb.storage.from('task-photos').createSignedUrl(path, 3600);
+    return data?.signedUrl ?? null;
   },
   async deleteTask(id, stopSeries) {
     if (stopSeries) {
@@ -112,7 +121,11 @@ export const live: Backend = {
   },
 
   async shopping() { return must(await sb.from('shopping_items').select('*').is('expense_id', null).order('created_at', { ascending: false })); },
-  async addShopping(name, qty, by) { must(await sb.from('shopping_items').insert({ name, qty, added_by: by })); },
+  async addShopping(name, qty, by, id) { must(await sb.from('shopping_items').insert({ name, qty, added_by: by, ...(id ? { id } : {}) })); },
+  async shoppingHistory(days) {
+    const since = new Date(Date.now() - days * 86400_000).toISOString();
+    return must(await sb.from('shopping_items').select('*').gte('bought_at', since).order('bought_at'));
+  },
   async setBought(id, by) {
     must(await sb.from('shopping_items').update({ bought_by: by, bought_at: by ? new Date().toISOString() : null }).eq('id', id));
   },
@@ -120,7 +133,7 @@ export const live: Backend = {
   async linkShopping(ids, expenseId) { must(await sb.from('shopping_items').update({ expense_id: expenseId }).in('id', ids)); },
 
   async posts() { return must(await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(50)); },
-  async addPost(member_id, body) { must(await sb.from('posts').insert({ member_id, body })); },
+  async addPost(member_id, body, id) { must(await sb.from('posts').insert({ member_id, body, ...(id ? { id } : {}) })); },
   async deletePost(id) { must(await sb.from('posts').delete().eq('id', id)); },
 
   async devices() { return must(await sb.rpc('list_devices')); },
@@ -170,6 +183,18 @@ export const live: Backend = {
   async deleteGoal(id) { must(await sb.from('goals').delete().eq('id', id)); },
   async deposits() { return nums(must(await sb.from('goal_deposits').select('*').order('created_at', { ascending: false })), 'amount'); },
   async addDeposit(goal_id, member_id, amount) { must(await sb.from('goal_deposits').insert({ goal_id, member_id, amount })); },
+
+  async events() {
+    return (must(await sb.from('events').select('id,title,kind,on_date,at_time,member_id,created_by,created_at').order('on_date')) as
+      FamilyEvent[]).map((e) => ({ ...e, at_time: e.at_time ? e.at_time.slice(0, 5) : null }));
+  },
+  async addEvent(e) { must(await sb.from('events').insert(e)); },
+  async updateEvent(id, e) { must(await sb.from('events').update(e).eq('id', id)); },
+  async deleteEvent(id) { must(await sb.from('events').delete().eq('id', id)); },
+  async subAnswers() { return must(await sb.from('subscription_answers').select('*')); },
+  async answerSub(key, answer, by) {
+    must(await sb.from('subscription_answers').upsert({ key, answer, answered_by: by, answered_at: new Date().toISOString() }));
+  },
 
   async dump() {
     const all = async (t: string, ...k: string[]) => nums(must(await sb.from(t).select('*').limit(10000)), ...k);

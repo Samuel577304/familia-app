@@ -7,7 +7,8 @@ self.addEventListener('push', (event) => {
     tag: d.tag,
     icon: 'icon-192.png',
     badge: 'icon-192.png',
-    data: { url: self.registration.scope },
+    // url relativa ao app: 'inicio/agenda', '?abrir=gasto'…
+    data: { url: d.url ? new URL(d.url, self.registration.scope).href : self.registration.scope },
   }));
 });
 
@@ -17,7 +18,8 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const open = all.find((c) => c.url.startsWith(self.registration.scope));
-    if (open) return open.focus();
+    // app já aberto: pede para ele mesmo trocar de tela (sem recarregar)
+    if (open) { open.postMessage({ type: 'abrir', url }); return open.focus(); }
     return self.clients.openWindow(url);
   })());
 });

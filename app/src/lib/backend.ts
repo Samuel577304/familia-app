@@ -1,6 +1,6 @@
 import type {
   Bill, Category, CategoryRule, Device, Dump, Expense, FixedExpense, Goal, GoalDeposit, Member, NewBill, NewExpense,
-  NewFixed, NewTask, Post, PushSub, Score, Settlement, ShoppingItem, SplitShare, Table, Task,
+  NewEvent, NewFixed, NewTask, Post, FamilyEvent, SubAnswer, PushSub, Score, Settlement, ShoppingItem, SplitShare, Table, Task,
 } from './types';
 
 /** Tudo que as telas usam. Duas implementações: Supabase (live) e memória (teste). */
@@ -26,19 +26,25 @@ export interface Backend {
 
   tasks(): Promise<Task[]>;
   addTask(t: NewTask): Promise<void>;
-  completeTask(id: string, by: string): Promise<void>;
+  completeTask(id: string, by: string, photoPath?: string | null): Promise<void>;
+  /** envia a foto (já comprimida) e devolve o caminho no Storage */
+  uploadTaskPhoto(taskId: string, photo: Blob): Promise<string>;
+  /** endereço temporário para ver a foto (null se já foi apagada) */
+  photoUrl(path: string): Promise<string | null>;
   deleteTask(id: string, stopSeries: boolean): Promise<void>;
   scores(): Promise<Score[]>;
 
   shopping(): Promise<ShoppingItem[]>;
-  addShopping(name: string, qty: string | null, by: string): Promise<void>;
+  addShopping(name: string, qty: string | null, by: string, id?: string): Promise<void>;
+  /** itens comprados nos últimos N dias (inclusive os já lançados como gasto) */
+  shoppingHistory(days: number): Promise<ShoppingItem[]>;
   setBought(id: string, by: string | null): Promise<void>;
   deleteShopping(id: string): Promise<void>;
   /** marca os itens comprados como lançados num gasto */
   linkShopping(ids: string[], expenseId: string): Promise<void>;
 
   posts(): Promise<Post[]>;
-  addPost(memberId: string, body: string): Promise<void>;
+  addPost(memberId: string, body: string, id?: string): Promise<void>;
   deletePost(id: string): Promise<void>;
 
   /** aparelhos conectados (máximo 4) */
@@ -72,6 +78,14 @@ export interface Backend {
   deleteGoal(id: string): Promise<void>;
   deposits(): Promise<GoalDeposit[]>;
   addDeposit(goalId: string, memberId: string, amount: number): Promise<void>;
+  /* ---------- Fase 3 ---------- */
+  events(): Promise<FamilyEvent[]>;
+  addEvent(e: NewEvent): Promise<void>;
+  updateEvent(id: string, e: NewEvent): Promise<void>;
+  deleteEvent(id: string): Promise<void>;
+  subAnswers(): Promise<SubAnswer[]>;
+  answerSub(key: string, answer: 'sim' | 'nao', by: string): Promise<void>;
+
   /** cópia de segurança: tudo da família */
   dump(): Promise<Dump>;
 
