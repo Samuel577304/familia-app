@@ -85,6 +85,8 @@ export interface Backend {
   deleteEvent(id: string): Promise<void>;
   subAnswers(): Promise<SubAnswer[]>;
   answerSub(key: string, answer: 'sim' | 'nao', by: string): Promise<void>;
+  /** cria um link novo do calendário (.ics) desta pessoa; o anterior deixa de valer. null no modo teste */
+  newCalendarLink(memberId: string): Promise<string | null>;
 
   /** cópia de segurança: tudo da família */
   dump(): Promise<Dump>;

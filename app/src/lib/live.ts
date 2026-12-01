@@ -191,6 +191,10 @@ export const live: Backend = {
   async addEvent(e) { must(await sb.from('events').insert(e)); },
   async updateEvent(id, e) { must(await sb.from('events').update(e).eq('id', id)); },
   async deleteEvent(id) { must(await sb.from('events').delete().eq('id', id)); },
+  async newCalendarLink(member) {
+    const t = must(await sb.rpc('calendar_new_token', { member })) as string;
+    return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/calendario?t=${t}`;
+  },
   async subAnswers() { return must(await sb.from('subscription_answers').select('*')); },
   async answerSub(key, answer, by) {
     must(await sb.from('subscription_answers').upsert({ key, answer, answered_by: by, answered_at: new Date().toISOString() }));

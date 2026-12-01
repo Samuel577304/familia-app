@@ -2,7 +2,9 @@ import {
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonPage, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, useIonAlert, useIonToast,
 } from '@ionic/react';
-import { cloudDownload, helpCircle, keypad, location as locationIcon, notifications, people, phonePortrait } from 'ionicons/icons';
+import {
+  calendar, cloudDownload, helpCircle, keypad, location as locationIcon, logoApple, logoGoogle, notifications, people, phonePortrait, refresh,
+} from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { api } from '../lib/api';
@@ -70,6 +72,33 @@ export default function Ajustes() {
       ...(/Android/.test(navigator.userAgent) ? [] : [{ text: 'App Store', handler: () => { window.open(LIFE360_APP_STORE, '_blank'); } }]),
     ],
   }));
+
+  // ---------- agenda no calendário do celular (link secreto por pessoa, guardado só neste aparelho) ----------
+  const calKey = `familia.calendario.${me.id}`;
+  const readCal = () => { try { return localStorage.getItem(calKey); } catch { return null; } };
+  const [calLink, setCalLink] = useState<string | null>(readCal);
+  const [calBusy, setCalBusy] = useState(false);
+  useEffect(() => { setCalLink(readCal()); }, [calKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const makeCal = async (again: boolean) => {
+    setCalBusy(true);
+    try {
+      const url = await api.newCalendarLink(me.id);
+      if (!url) say('No modo teste não há link de calendário');
+      else {
+        try { localStorage.setItem(calKey, url); } catch { /* sem espaço */ }
+        setCalLink(url);
+        say(again ? 'Link novo criado. Adicione de novo no celular.' : 'Link criado');
+      }
+    } catch (e) { say((e as Error).message); }
+    setCalBusy(false);
+  };
+  const renewCal = () => alert({
+    header: 'Gerar novo link?',
+    message: 'O link antigo para de funcionar: o calendário que usa ele deixa de atualizar. Depois, adicione de novo.',
+    buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Gerar', role: 'destructive', handler: () => { makeCal(true); } }],
+  });
+  const webcal = calLink?.replace(/^https?:\/\//, 'webcal://') ?? '';
+  const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
 
   // ---------- aparelhos ----------
   const [devices, setDevices] = useState<Device[]>([]);
@@ -158,6 +187,36 @@ export default function Ajustes() {
           </IonItem>
         </IonList>
         <p className="footnote">Abre o app do Life360. Este app não pede nem guarda a sua localização.</p>
+
+        <IonListHeader><IonLabel>Agenda no calendário</IonLabel></IonListHeader>
+        <IonList inset className="list-inset">
+          {calLink ? (<>
+            <IonItem button detail={false} href={webcal}>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-gray)' }}><IonIcon icon={logoApple} /></span>
+              <IonLabel>Adicionar ao iPhone</IonLabel>
+            </IonItem>
+            <IonItem button detail={false} href={google} target="_blank" rel="noopener noreferrer">
+              <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon icon={logoGoogle} /></span>
+              <IonLabel>Adicionar ao Google Agenda</IonLabel>
+            </IonItem>
+            <IonItem button lines="none" disabled={calBusy} onClick={renewCal}>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-orange)' }}><IonIcon icon={refresh} /></span>
+              <IonLabel>Gerar novo link</IonLabel>
+            </IonItem>
+          </>) : (
+            <IonItem button lines="none" disabled={calBusy} onClick={() => makeCal(false)}>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon icon={calendar} /></span>
+              <IonLabel>Criar meu link do calendário</IonLabel>
+              <IonLabel slot="end" color="medium">{calBusy ? 'Criando…' : ''}</IonLabel>
+            </IonItem>
+          )}
+        </IonList>
+        <p className="footnote">
+          Aniversários e compromissos da agenda aparecem no calendário do celular e se atualizam sozinhos.
+          {' '}O Google pode levar algumas horas para mostrar as mudanças. No iPhone, dá para escolher de quanto em quanto
+          tempo atualiza em Ajustes → Calendário → Contas. O link é secreto: não compartilhe.
+          {calLink ? '' : ' Já criou o link em outro aparelho? Criar aqui troca o link, e o antigo para de atualizar.'}
+        </p>
 
         <IonListHeader><IonLabel>Cópia de segurança</IonLabel></IonListHeader>
         <IonList inset className="list-inset">

@@ -279,6 +279,7 @@ export const mock: Backend = {
   async addEvent(e) { events = [...events, { ...e, id: uid(), created_at: now().toISOString() }]; emit('events'); },
   async updateEvent(id, e) { Object.assign(events.find((x) => x.id === id)!, e); emit('events'); },
   async deleteEvent(id) { events = events.filter((x) => x.id !== id); emit('events'); },
+  newCalendarLink: () => wait(null),
   subAnswers: () => wait(answers),
   async answerSub(key, answer, by) {
     answers = [...answers.filter((a) => a.key !== key), { key, answer, answered_by: by, answered_at: now().toISOString() }];
