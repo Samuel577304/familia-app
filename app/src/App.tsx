@@ -110,6 +110,5 @@ export default function App() {
     </FamilyProvider>
   );
 
-  const wallColor = members.find((m) => m.id === (pinFor?.id ?? meId))?.color ?? 'blue';
-  return <IonApp><Wallpaper color={wallColor} />{body}</IonApp>;
+  return <IonApp><Wallpaper />{body}</IonApp>;
 }

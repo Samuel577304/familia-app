@@ -20,11 +20,14 @@ export function JoinPage({ onJoined }: { onJoined: () => void }) {
   return (
     <IonPage>
       <IonContent>
-        <div className="center-page">
-          <img className="splash-logo" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="" style={{ width: 96, height: 96, alignSelf: 'center', margin: '0 auto' }} />
-          <h1 className="hero-title">Família</h1>
-          <p className="hero-sub">Digite o código da família para conectar este aparelho. Só precisa fazer isso uma vez.</p>
-          <IonList inset className="list-inset" style={{ marginTop: 28 }}>
+        <div className="entry-page">
+          <div className="entry-top">
+            <img className="entry-logo" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="" />
+            <h1 className="hero-title">Família</h1>
+            <p className="hero-sub">Digite o código da família para conectar este aparelho. Só precisa fazer isso uma vez.</p>
+          </div>
+          <div className="entry-bottom">
+          <IonList inset className="list-inset" style={{ margin: '0 16px' }}>
             <IonItem lines="none">
               <IonInput aria-label="Código da família" placeholder="Código da família" value={code}
                 autocapitalize="off" autocorrect="off" onIonInput={(e) => setCode(e.detail.value ?? '')}
@@ -33,11 +36,12 @@ export function JoinPage({ onJoined }: { onJoined: () => void }) {
           </IonList>
           {err && <p className="footnote" style={{ color: 'var(--sys-red)' }}>{err}</p>}
           {api.mode === 'teste' && <p className="footnote">Modo teste: o código é “teste”.</p>}
-          <div style={{ padding: '24px 16px 0' }}>
+          <div style={{ padding: '16px 16px 0' }}>
             <IonButton expand="block" shape="round" disabled={!code.trim() || busy} onClick={() => go()}
               style={{ height: 50, fontWeight: 600 }}>
               {busy ? <IonSpinner name="crescent" /> : 'Continuar'}
             </IonButton>
+          </div>
           </div>
         </div>
       </IonContent>
@@ -50,9 +54,12 @@ export function PickPage({ members, onPick }: { members: Member[]; onPick: (m: M
   return (
     <IonPage>
       <IonContent>
-        <div className="center-page">
-          <h1 className="hero-title">Quem está usando?</h1>
-          <div className="people ui">
+        <div className="entry-page">
+          <div className="entry-top">
+            <img className="entry-logo small" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="" />
+            <h1 className="hero-title">Quem está usando?</h1>
+          </div>
+          <div className="entry-bottom people ui">
             {members.map((m) => (
               <button key={m.id} onClick={() => onPick(m)}>
                 <Avatar m={m} size={88} />{m.name}
@@ -98,14 +105,16 @@ export function PinPage({ member, onOk, onBack }: { member: Member; onOk: () => 
   return (
     <IonPage>
       <IonContent>
-        <div className="center-page ui">
-          <div style={{ display: 'grid', placeItems: 'center' }}><Avatar m={member} size={64} /></div>
+        <div className="entry-page ui">
+          <div className="entry-top">
+          <div style={{ display: 'grid', placeItems: 'center' }}><Avatar m={member} size={72} /></div>
           <h1 className="hero-title" style={{ fontSize: 22, marginTop: 12 }}>{hasPin === null ? '' : title}</h1>
           <p className="hero-sub" style={{ minHeight: 20 }}>{msg || (hasPin ? 'Digite seu PIN' : '4 números que só você sabe')}</p>
           <div className={`pin-dots ${shake ? 'shake' : ''}`} aria-label={`${pin.length} de 4 dígitos`}>
             {[0, 1, 2, 3].map((i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}
           </div>
-          <div className="pinpad">
+          </div>
+          <div className="entry-bottom pinpad">
             {keys.map(([k, s]) => <button key={k} onClick={() => press(k)}>{k}<small>{s}</small></button>)}
             <button className="plain" onClick={onBack}>Voltar</button>
             <button onClick={() => press('0')}>0</button>

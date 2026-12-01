@@ -45,7 +45,7 @@
   --c2:color-mix(in oklab, var(--w2) var(--wp-amt), var(--wp-mix));
   --c3:color-mix(in oklab, var(--w3) var(--wp-amt), var(--wp-mix));
   --c4:color-mix(in oklab, var(--w4) var(--wp-amt), var(--wp-mix));
-  background:linear-gradient(160deg, var(--c1) 0%, var(--c4) 30%, var(--c2) 62%, var(--c3) 100%), var(--wp-base); }
+  background:linear-gradient(160deg, var(--c1) 0%, var(--c2) 38%, var(--c3) 72%, var(--c4) 100%), var(--wp-base); }
 .wallpaper::after { content:""; position:absolute; inset:0; pointer-events:none;
   background:radial-gradient(120% 60% at 30% 0%, rgba(255,255,255,.35), transparent 60%),
     radial-gradient(140% 70% at 50% 110%, color-mix(in srgb, var(--wp-mix) 22%, transparent), transparent 70%); }
