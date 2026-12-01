@@ -2,7 +2,7 @@ import {
   IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonPage, IonSegment, IonSegmentButton,
   IonTitle, IonToolbar, useIonAlert, useIonToast,
 } from '@ionic/react';
-import { keypad, location as locationIcon, notifications, people, phonePortrait } from 'ionicons/icons';
+import { helpCircle, keypad, location as locationIcon, notifications, people, phonePortrait } from 'ionicons/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from '../components/Avatar';
 import { api } from '../lib/api';
@@ -17,7 +17,7 @@ import type { Device, ThemeMode } from '../lib/types';
 const EMOJIS = ['😎', '🌸', '🦖', '🦄', '🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐙', '🌻', '⚽', '🎮', '🎸', '📚', '🍕', '🚀', '👑', '💜'];
 
 export default function Ajustes() {
-  const { me, switchPerson } = useFamily();
+  const { me, switchPerson, openWelcome } = useFamily();
   const [alert] = useIonAlert();
   const [toast] = useIonToast();
   const set = (patch: Parameters<typeof api.updateMember>[1]) => api.updateMember(me.id, patch);
@@ -157,6 +157,10 @@ export default function Ajustes() {
             <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon icon={notifications} /></span>
             <IonLabel>Notificações</IonLabel>
             <IonLabel slot="end" color="medium">{push ? (push === 'ligado' ? 'Ligadas · desligar' : pushText[push]) : '…'}</IonLabel>
+          </IonItem>
+          <IonItem button onClick={openWelcome}>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-indigo)' }}><IonIcon icon={helpCircle} /></span>
+            <IonLabel>Como funciona</IonLabel>
           </IonItem>
           <IonItem button lines="none" onClick={switchPerson}>
             <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon icon={people} /></span>

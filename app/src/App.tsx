@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Redirect, Route, useHistory, useLocation } from 'react-router-dom';
 import { GlobalSheets } from './components/Sheets';
 import { Wallpaper } from './components/Wallpaper';
+import { Welcome, welcomeSeen } from './components/Welcome';
 import { api } from './lib/api';
 import { applyTheme } from './lib/colors';
 import { FamilyProvider, type SheetKind } from './lib/store';
@@ -77,6 +78,9 @@ export default function App() {
   const [pinFor, setPinFor] = useState<Member | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
+  const [welcome, setWelcome] = useState(false);
+  // 1ª vez desta pessoa neste aparelho, logo depois do PIN
+  useEffect(() => { if (meId && !welcomeSeen(meId)) setWelcome(true); }, [meId]);
 
   useEffect(() => { applyTheme('system', 'blue'); api.start().then(setJoined).catch((e) => setError(String(e.message ?? e))); }, []);
   useEffect(() => {
@@ -99,9 +103,10 @@ export default function App() {
   );
   else if (!meId || !members.some((m) => m.id === meId)) body = <PickPage members={members} onPick={setPinFor} />;
   else body = (
-    <FamilyProvider meId={meId} members={members} onSwitch={switchPerson} openSheet={setSheet}>
+    <FamilyProvider meId={meId} members={members} onSwitch={switchPerson} openSheet={setSheet} openWelcome={() => setWelcome(true)}>
       <IonReactRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}><Tabs /></IonReactRouter>
       <GlobalSheets sheet={sheet} close={closeSheet} />
+      <Welcome me={members.find((m) => m.id === meId)!} open={welcome} onClose={() => setWelcome(false)} />
     </FamilyProvider>
   );
 

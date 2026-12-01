@@ -14,14 +14,16 @@ interface Family {
   reloadRules: () => void;
   switchPerson: () => void;
   openSheet: (s: SheetKind) => void;
+  openWelcome: () => void;
 }
 export type SheetKind = 'gasto' | 'tarefa' | 'compra' | null;
 
 const Ctx = createContext<Family | null>(null);
 export const useFamily = () => useContext(Ctx)!;
 
-export function FamilyProvider({ meId, members, onSwitch, openSheet, children }: {
-  meId: string; members: Member[]; onSwitch: () => void; openSheet: (s: SheetKind) => void; children: ReactNode;
+export function FamilyProvider({ meId, members, onSwitch, openSheet, openWelcome, children }: {
+  meId: string; members: Member[]; onSwitch: () => void; openSheet: (s: SheetKind) => void; openWelcome: () => void;
+  children: ReactNode;
 }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [rules, setRules] = useState<CategoryRule[]>([]);
@@ -33,7 +35,7 @@ export function FamilyProvider({ meId, members, onSwitch, openSheet, children }:
   useEffect(() => { syncPush(meId).catch(() => {}); }, [meId]);
 
   const value: Family = {
-    members, me, categories, rules, reloadRules, openSheet,
+    members, me, categories, rules, reloadRules, openSheet, openWelcome,
     byId: (id) => members.find((m) => m.id === id),
     catById: (id) => categories.find((c) => c.id === id),
     switchPerson: onSwitch,

@@ -220,3 +220,17 @@ ion-segment::after, ion-list.list-inset::after, .stat::after, .quick::after, .bi
 }
 :root { --rim-a:rgba(255,255,255,1); --rim-b:rgba(255,255,255,.35); --rim-c:rgba(255,255,255,.7); }
 :root.ion-palette-dark { --rim-a:rgba(255,255,255,.55); --rim-b:rgba(255,255,255,.12); --rim-c:rgba(255,255,255,.3); }
+
+/* ---------- Boas-vindas (estilo "Novidades" da Apple) ---------- */
+.welcome-body { min-height:100%; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 56px) 32px calc(env(safe-area-inset-bottom) + 28px); }
+.welcome-title { font-size:34px; line-height:41px; font-weight:700; letter-spacing:.37px; text-align:center; margin:0 0 40px;
+  animation:rise .6s var(--spring-smooth) both; }
+.welcome-rows { display:flex; flex-direction:column; gap:28px; flex:1; }
+.welcome-row { display:flex; align-items:flex-start; gap:16px; animation:rise .6s var(--spring-smooth) both; }
+.welcome-row:nth-child(1) { animation-delay:.08s; } .welcome-row:nth-child(2) { animation-delay:.14s; }
+.welcome-row:nth-child(3) { animation-delay:.2s; }  .welcome-row:nth-child(4) { animation-delay:.26s; }
+.welcome-sq { width:46px; height:46px; border-radius:12px; margin:2px 0 0; }
+.welcome-sq ion-icon { font-size:26px; }
+.welcome-row h3 { font-size:17px; line-height:22px; font-weight:600; margin:0 0 2px; color:var(--label); }
+.welcome-row p { font-size:15px; line-height:20px; margin:0; color:var(--label2); }
+.welcome-go { margin-top:32px; height:52px; font-size:17px; font-weight:600; animation:rise .6s var(--spring-smooth) .34s both; }
