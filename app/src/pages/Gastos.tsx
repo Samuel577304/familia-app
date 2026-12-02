@@ -1,5 +1,5 @@
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonItemOption, IonItemOptions, IonItemSliding,
+  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonItemOption, IonItemOptions, IonItemSliding,
   IonLabel, IonList, IonListHeader, IonNote, IonPage, IonSegment, IonSegmentButton, IonTitle, IonToolbar, useIonActionSheet,
   useIonToast,
 } from '@ionic/react';
@@ -12,6 +12,7 @@ import { sysColor } from '../lib/colors';
 import { dayLabel, isoDate, money, monthName, monthRange } from '../lib/format';
 import { forecast, forgottenSubs } from '../lib/insights';
 import { useFamily, useLive } from '../lib/store';
+import { useUndo } from '../lib/undo';
 import { BillSheet, ContasView, GoalSheet, MetasView } from './Casa';
 
 type View = 'gastos' | 'contas' | 'metas';
@@ -38,7 +39,17 @@ export default function Gastos() {
   const [all] = useLive(['expenses'], () => api.expenses(from, to), [from, to]);
   const isThisMonth = ref.getMonth() === new Date().getMonth() && ref.getFullYear() === new Date().getFullYear();
 
+  const [q, setQ] = useState('');
+  const [catF, setCatF] = useState<string | null>(null);
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const list = useMemo(() => (all ?? []).filter((e) => !who || e.member_id === who), [all, who]);
+  // busca e categoria só afetam a lista de dias (os totais continuam os do mês)
+  const filtering = !!q.trim() || !!catF;
+  const shown = useMemo(() => list.filter((e) => {
+    if (catF && e.category_id !== catF) return false;
+    const t = norm(q.trim()); if (!t) return true;
+    return norm(`${e.note ?? ''} ${catById(e.category_id)?.name ?? ''} ${byId(e.member_id)?.name ?? ''}`).includes(t);
+  }), [list, q, catF, catById, byId]);
   const total = list.reduce((s, e) => s + e.amount, 0);
 
   const byCat = categories.map((c) => ({ c, sum: list.filter((e) => e.category_id === c.id).reduce((s, e) => s + e.amount, 0) }))
@@ -47,9 +58,9 @@ export default function Gastos() {
 
   const days = useMemo(() => {
     const map = new Map<string, typeof list>();
-    list.forEach((e) => map.set(e.spent_on, [...(map.get(e.spent_on) ?? []), e]));
+    shown.forEach((e) => map.set(e.spent_on, [...(map.get(e.spent_on) ?? []), e]));
     return [...map.entries()];
-  }, [list]);
+  }, [shown]);
 
   // previsão do mês e assinaturas esquecidas (só no mês atual, família toda)
   const [fixed] = useLive(['fixed_expenses'], api.fixed);
@@ -59,6 +70,7 @@ export default function Gastos() {
   const fc = isThisMonth && all && fixed ? forecast(all, fixed, categories) : null;
   const subs = useMemo(() => (fixed && answers && last4 ? forgottenSubs(last4, fixed, answers) : []), [fixed, answers, last4]);
   const [toast] = useIonToast();
+  const undo = useUndo();
   const monthShort = (ym: string) => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1)
     .toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
   const keepSub = async (s: (typeof subs)[number]) => {
@@ -192,6 +204,20 @@ export default function Gastos() {
           </IonList>
         </>}
 
+        <IonListHeader><IonLabel>Buscar</IonLabel></IonListHeader>
+        <div className="quick">
+          <IonInput aria-label="Buscar gasto" placeholder="Farmácia, uber, nome…" value={q} clearInput
+            onIonInput={(e) => setQ(e.detail.value ?? '')} />
+        </div>
+        <div className="chips ui" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingTop: 10, paddingBottom: 4 }}>
+          <button className={`chip ${!catF ? 'on' : ''}`} onClick={() => setCatF(null)}>Todas</button>
+          {categories.map((c) => (
+            <button key={c.id} className={`chip ${catF === c.id ? 'on' : ''}`} onClick={() => setCatF(catF === c.id ? null : c.id)}
+              style={catF === c.id ? { background: sysColor(c.color) } : undefined}>{c.name}</button>
+          ))}
+        </div>
+        {filtering && <p className="footnote">{shown.length === 0 ? 'Nenhum gasto encontrado.' : `${shown.length} ${shown.length === 1 ? 'gasto' : 'gastos'} · ${money(shown.reduce((s, e) => s + e.amount, 0))}`}</p>}
+
         {days.map(([day, items]) => (
           <div key={day}>
             <IonListHeader>
@@ -218,7 +244,7 @@ export default function Gastos() {
                       <IonNote slot="end" className="num" style={{ color: 'var(--label)' }}>{money(e.amount)}</IonNote>
                     </IonItem>
                     <IonItemOptions side="end">
-                      <IonItemOption color="danger" expandable onClick={() => api.deleteExpense(e.id)}>Apagar</IonItemOption>
+                      <IonItemOption color="danger" expandable onClick={() => { api.deleteExpense(e.id); undo('Gasto apagado', () => api.addExpense({ id: e.id, member_id: e.member_id, amount: e.amount, category_id: e.category_id, note: e.note, spent_on: e.spent_on, source: e.source, shared: e.shared })); }}>Apagar</IonItemOption>
                     </IonItemOptions>
                   </IonItemSliding>
                 );
@@ -226,7 +252,7 @@ export default function Gastos() {
             </IonList>
           </div>
         ))}
-        {all && list.length === 0 && <div className="empty">Nenhum gasto neste mês.</div>}
+        {all && list.length === 0 && !filtering && <div className="empty">Nenhum gasto neste mês.</div>}
         <p className="footnote">Arraste um gasto seu para a esquerda para apagar.</p>
         </>}
         <div className="pad-bottom" />

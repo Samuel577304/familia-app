@@ -9,7 +9,7 @@ import { Welcome, welcomeSeen } from './components/Welcome';
 import { api } from './lib/api';
 import { applyTheme } from './lib/colors';
 import { dropFailed, isNetError, retryFailed, useNetStatus } from './lib/offline';
-import { FamilyProvider, useFamily, type SheetKind } from './lib/store';
+import { FamilyProvider, useFamily, useLive, type SheetKind } from './lib/store';
 import type { Member } from './lib/types';
 import { JoinPage, Loading, PickPage, PinPage } from './pages/Gate';
 import Home from './pages/Home';
@@ -32,6 +32,19 @@ const ME_KEY = 'familia.me';
 // endereço com que o app abriu (a notificação "Gastou algo hoje?" abre com ?abrir=gasto)
 const START = new URL(location.href);
 const BASE = import.meta.env.BASE_URL;
+
+/** número no ícone do app com as tarefas pendentes de quem está usando (onde o aparelho deixa) */
+function Badge() {
+  const { me } = useFamily();
+  const [tasks] = useLive(['tasks'], api.tasks);
+  const n = tasks ? tasks.filter((t) => t.status === 'pendente' && t.assignee_id === me.id).length : null;
+  useEffect(() => {
+    if (n === null) return;
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    (n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => {});
+  }, [n]);
+  return null;
+}
 
 /** aviso discreto quando não há internet */
 function NetPill() {
@@ -69,7 +82,8 @@ function Tabs() {
   // abrir pela notificação: ?abrir=gasto abre o Novo gasto; outro endereço do app troca de tela
   useEffect(() => {
     const go = (u: URL) => {
-      if (u.searchParams.get('abrir') === 'gasto') { openSheet('gasto'); return; }
+      const ab = u.searchParams.get('abrir');
+      if (ab === 'gasto' || ab === 'compra' || ab === 'tarefa') { openSheet(ab); return; }
       const p = u.pathname.startsWith(BASE) ? `/${u.pathname.slice(BASE.length)}` : u.pathname;
       if (p.length > 1) history.push(p + u.search);
     };
@@ -167,6 +181,7 @@ export default function App() {
   else body = (
     <FamilyProvider meId={meId} members={members} onSwitch={switchPerson} openSheet={setSheet} openWelcome={() => setWelcome(true)}>
       <IonReactRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}><Tabs /></IonReactRouter>
+      <Badge />
       <GlobalSheets sheet={sheet} close={closeSheet} />
       <Welcome me={members.find((m) => m.id === meId)!} open={welcome} onClose={() => setWelcome(false)} />
     </FamilyProvider>

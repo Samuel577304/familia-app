@@ -107,6 +107,9 @@ export const live: Backend = {
     const { data } = await sb.storage.from('task-photos').createSignedUrl(path, 3600);
     return data?.signedUrl ?? null;
   },
+  async reopenTask(id) {
+    must(await sb.from('tasks').update({ status: 'pendente', done_by: null, done_at: null }).eq('id', id).eq('status', 'feita'));
+  },
   async deleteTask(id, stopSeries) {
     if (stopSeries) {
       const t = must(await sb.from('tasks').select('series_id').eq('id', id).single());

@@ -10,6 +10,7 @@ import { Avatar } from '../components/Avatar';
 import { api } from '../lib/api';
 import { dueLabel, timeAgo } from '../lib/format';
 import { compressPhoto } from '../lib/photo';
+import { useUndo } from '../lib/undo';
 import { useFamily, useLive } from '../lib/store';
 import type { Task } from '../lib/types';
 
@@ -22,6 +23,7 @@ export default function Tarefas() {
   const [view, setView] = useState<View>(() => (new URLSearchParams(search).get('ver') === 'historico' ? 'historico' : 'pendentes'));
   useEffect(() => { if (new URLSearchParams(search).get('ver') === 'historico') setView('historico'); }, [search]);
   const [toast] = useIonToast();
+  const undo = useUndo();
   const fileRef = useRef<HTMLInputElement>(null);
   const photoFor = useRef<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export default function Tarefas() {
                         <span slot="end" className={`pill ${left < 3 * 3600_000 ? 'warn' : ''}`}>{dueLabel(t.due_at)}</span>
                       </IonItem>
                       <IonItemOptions side="end">
-                        <IonItemOption color="success" expandable onClick={() => api.completeTask(t.id, me.id)}>
+                        <IonItemOption color="success" expandable onClick={() => { api.completeTask(t.id, me.id); if (!t.series_id) undo('Tarefa concluída', () => api.reopenTask(t.id)); }}>
                           <IonIcon aria-hidden slot="top" icon={checkmarkCircle} />Feita
                         </IonItemOption>
                       </IonItemOptions>

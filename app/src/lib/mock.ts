@@ -185,6 +185,10 @@ export const mock: Backend = {
     const path = `${taskId}.jpg`; photos.set(path, url); return path;
   },
   photoUrl: async (path) => photos.get(path) ?? null,
+  async reopenTask(id) {
+    const t = tasks.find((x) => x.id === id); if (!t) return;
+    Object.assign(t, { status: 'pendente', done_by: null, done_at: null }); emit('tasks');
+  },
   async deleteTask(id, stopSeries) {
     const t = tasks.find((x) => x.id === id);
     if (t?.series_id && stopSeries) series.delete(t.series_id);

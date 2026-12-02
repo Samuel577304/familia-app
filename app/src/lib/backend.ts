@@ -32,6 +32,8 @@ export interface Backend {
   /** endereço temporário para ver a foto (null se já foi apagada) */
   photoUrl(path: string): Promise<string | null>;
   deleteTask(id: string, stopSeries: boolean): Promise<void>;
+  /** desfaz "Feita" (só para tarefas que não se repetem) */
+  reopenTask(id: string): Promise<void>;
   scores(): Promise<Score[]>;
 
   shopping(): Promise<ShoppingItem[]>;

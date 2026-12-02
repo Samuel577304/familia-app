@@ -54,13 +54,25 @@ export default defineConfig(({ command, mode }) => ({
         id: '/familia-app/',
         background_color: '#0C1E44',
         theme_color: '#0C1E44',
+        // segurar o ícone no Android mostra estes atalhos (o app já entende ?abrir=)
+        shortcuts: [
+          { name: 'Novo gasto', short_name: 'Gasto', url: '/familia-app/?abrir=gasto', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Nova compra', short_name: 'Compra', url: '/familia-app/?abrir=compra', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Nova tarefa', short_name: 'Tarefa', url: '/familia-app/?abrir=tarefa', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+        ],
+        // capturas para a janela de instalação do Android (geradas no modo teste, sem dados da família)
+        screenshots: [
+          { src: 'shots/inicio.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'Início' },
+          { src: 'shots/tarefas.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'Tarefas' },
+          { src: 'shots/gastos.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'Gastos' },
+        ],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,png,webp}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,png,webp}'], globIgnores: ['shots/**'], maximumFileSizeToCacheInBytes: 4_000_000 },
     }),
   ],
 }));

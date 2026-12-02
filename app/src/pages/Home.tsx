@@ -11,10 +11,12 @@ import { upcoming } from '../lib/agenda';
 import { addDays, dueLabel, isoDate, money, monthRange, timeAgo } from '../lib/format';
 import { anomalies, skip, skipped, weekStart } from '../lib/insights';
 import { EventRow } from './Agenda';
+import { useUndo } from '../lib/undo';
 import { useFamily, useLive } from '../lib/store';
 
 export default function Home() {
   const { me, byId, openSheet, categories } = useFamily();
+  const undo = useUndo();
   const { from, to } = monthRange(new Date());
   const [tasks] = useLive(['tasks'], api.tasks);
   const [expenses] = useLive(['expenses'], () => api.expenses(from, to), [from, to]);
@@ -126,7 +128,7 @@ export default function Home() {
                     <span slot="end" className={`pill ${urgent ? 'warn' : ''}`}>{dueLabel(t.due_at)}</span>
                   </IonItem>
                   <IonItemOptions side="end">
-                    <IonItemOption color="success" expandable onClick={() => api.completeTask(t.id, me.id)}>
+                    <IonItemOption color="success" expandable onClick={() => { api.completeTask(t.id, me.id); if (!t.series_id) undo('Tarefa concluída', () => api.reopenTask(t.id)); }}>
                       <IonIcon aria-hidden slot="top" icon={checkmarkCircle} />Feita
                     </IonItemOption>
                   </IonItemOptions>
