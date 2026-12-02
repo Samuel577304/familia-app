@@ -22,7 +22,7 @@ export function JoinPage({ onJoined }: { onJoined: () => void }) {
       <IonContent>
         <div className="entry-page">
           <div className="entry-top">
-            <img className="entry-logo" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="" />
+            <img className="entry-logo" src={import.meta.env.BASE_URL + 'logo-384.webp'} alt="" />
             <h1 className="hero-title">Família</h1>
             <p className="hero-sub">Digite o código da família para conectar este aparelho. Só precisa fazer isso uma vez.</p>
           </div>
@@ -56,7 +56,7 @@ export function PickPage({ members, onPick }: { members: Member[]; onPick: (m: M
       <IonContent>
         <div className="entry-page">
           <div className="entry-top">
-            <img className="entry-logo small" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="" />
+            <img className="entry-logo small" src={import.meta.env.BASE_URL + 'logo-384.webp'} alt="" />
             <h1 className="hero-title">Quem está usando?</h1>
           </div>
           <div className="entry-bottom people ui">
@@ -110,7 +110,7 @@ export function PinPage({ member, onOk, onBack }: { member: Member; onOk: () => 
         <div className="entry-page ui">
           <div className="entry-top">
           <div style={{ display: 'grid', placeItems: 'center' }}><Avatar m={member} size={72} /></div>
-          <h1 className="hero-title" style={{ fontSize: 22, marginTop: 12 }}>{hasPin === null ? '' : title}</h1>
+          <h1 className="hero-title" style={{ fontSize: '1.375rem', marginTop: 12 }}>{hasPin === null ? '' : title}</h1>
           <p className="hero-sub" style={{ minHeight: 20 }}>{msg || (hasPin ? 'Digite seu PIN' : '4 números que só você sabe')}</p>
           <div className={`pin-dots ${shake ? 'shake' : ''}`} aria-label={`${pin.length} de 4 dígitos`}>
             {[0, 1, 2, 3].map((i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}
@@ -131,6 +131,6 @@ export function PinPage({ member, onOk, onBack }: { member: Member; onOk: () => 
 export function Loading() {
   // mesma logo da tela de abertura, para a passagem não piscar
   return <IonPage><IonContent><div className="center-page" style={{ alignItems: 'center' }}>
-    <img className="splash-logo" src={import.meta.env.BASE_URL + 'icon-512.png'} alt="Carregando" />
+    <img className="splash-logo" src={import.meta.env.BASE_URL + 'logo-384.webp'} alt="Carregando" />
   </div></IonContent></IonPage>;
 }

@@ -10,7 +10,8 @@ function csp(supabaseUrl: string): Plugin {
   const api = sb ? ` https://${sb} wss://${sb}` : '';
   const policy = [
     "default-src 'self'",
-    "script-src 'self'",
+    // 'unsafe-hashes' + hash de "return;": o React testa o suporte a eventos criando um atributo oninput com esse texto exato
+    "script-src 'self' 'unsafe-hashes' 'sha256-i+qr4lq34KgNHiW62lWi9aInEBwiEOrfCzaNPCvkqD8='",
     "style-src 'self' 'unsafe-inline'", // o Ionic aplica estilos em linha
     `img-src 'self' data: blob:${sb ? ` https://${sb}` : ''}`,
     `connect-src 'self' data:${api} https://brasilapi.com.br`, // data: = ícones do Ionic
@@ -46,6 +47,7 @@ export default defineConfig(({ command, mode }) => ({
         name: 'Família',
         short_name: 'Família',
         lang: 'pt-BR',
+        description: 'Tarefas, gastos, compras e agenda da família num só lugar.',
         display: 'standalone',
         start_url: '/familia-app/',
         scope: '/familia-app/',
@@ -58,7 +60,7 @@ export default defineConfig(({ command, mode }) => ({
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,png}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,png,webp}'], maximumFileSizeToCacheInBytes: 4_000_000 },
     }),
   ],
 }));

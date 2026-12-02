@@ -33,7 +33,17 @@ export function Wallpaper() {
     // tema claro/escuro muda a classe do <html>
     const obs = new MutationObserver(() => syncBarColor(el));
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => obs.disconnect();
+    // fundo parado enquanto o dedo rola a tela e com o app em segundo plano (poupa vídeo e bateria)
+    const root = document.documentElement;
+    let t: number | undefined;
+    const moving = () => { root.classList.add('is-scrolling'); clearTimeout(t); t = window.setTimeout(() => root.classList.remove('is-scrolling'), 350); };
+    const vis = () => root.classList.toggle('is-hidden', document.hidden);
+    addEventListener('touchmove', moving, { passive: true }); addEventListener('wheel', moving, { passive: true });
+    document.addEventListener('visibilitychange', vis); vis();
+    return () => {
+      obs.disconnect(); clearTimeout(t);
+      removeEventListener('touchmove', moving); removeEventListener('wheel', moving); document.removeEventListener('visibilitychange', vis);
+    };
   }, []);
   return (
     <div ref={ref} className="wallpaper" aria-hidden

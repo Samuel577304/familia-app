@@ -19,7 +19,8 @@ export function forecast(month: Expense[], fixed: FixedExpense[], categories: Ca
   const coming = sum(fixed.filter((f) => f.active && f.last_month !== ym && f.day > day));
   const total = rhythm + scheduled + coming;
   const limits = categories.reduce((s, c) => s + (c.monthly_limit ?? 0), 0);
-  return { total, limits, diff: total - limits };
+  // nos primeiros dias o ritmo de 1 dia vezes 31 assusta à toa: só prevê a partir do dia 7
+  return { total, limits, diff: total - limits, ready: day >= 7 };
 }
 
 /* ---------- Fora do padrão ----------

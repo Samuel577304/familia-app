@@ -38,19 +38,19 @@ export default function Compras() {
     <IonPage>
       <IonHeader translucent><IonToolbar><IonTitle>Compras</IonTitle></IonToolbar></IonHeader>
       <IonContent fullscreen>
-        <IonHeader collapse="condense"><IonToolbar><IonTitle size="large">Compras</IonTitle></IonToolbar></IonHeader>
+        <IonHeader collapse="condense"><IonToolbar><IonTitle size="large" role="heading" aria-level={1}>Compras</IonTitle></IonToolbar></IonHeader>
 
         <div className="quick">
           <IonInput aria-label="Adicionar item" placeholder="Adicionar item…" value={name}
             onIonInput={(e) => setName(e.detail.value ?? '')} onKeyDown={(e) => e.key === 'Enter' && add()} />
-          <IonButton fill="clear" disabled={!name.trim()} onClick={add} aria-label="Adicionar"><IonIcon icon={addCircle} style={{ fontSize: 30 }} /></IonButton>
+          <IonButton fill="clear" disabled={!name.trim()} onClick={add} aria-label="Adicionar"><IonIcon aria-hidden icon={addCircle} style={{ fontSize: 30 }} /></IonButton>
         </div>
 
         {tips.length > 0 && (
           <IonList inset className="list-inset" style={{ marginTop: 16 }}>
             {tips.map((t, i) => (
               <IonItem key={t.key} lines={i === tips.length - 1 ? 'none' : 'inset'}>
-                <span slot="start" className="sq" style={{ background: 'var(--sys-purple)' }}><IonIcon icon={sparkles} /></span>
+                <span slot="start" className="sq" style={{ background: 'var(--sys-purple)' }}><IonIcon aria-hidden icon={sparkles} /></span>
                 <IonLabel className="ion-text-wrap">
                   <h2>{t.name} costuma acabar a cada {t.every} dias.</h2>
                   <p>Adicionar à lista?</p>
@@ -68,7 +68,7 @@ export default function Compras() {
 
         <IonListHeader><IonLabel>Para comprar · {toBuy.length}</IonLabel></IonListHeader>
         {toBuy.length === 0
-          ? <div className="empty"><IonIcon icon={cartOutline} />A lista está vazia.</div>
+          ? <div className="empty"><IonIcon aria-hidden icon={cartOutline} />A lista está vazia.</div>
           : (
             <IonList inset className="list-inset">
               {toBuy.map((s, i) => (
@@ -98,7 +98,7 @@ export default function Compras() {
               </IonItem>
             ))}
             <IonItem button detail={false} lines="none" onClick={() => setLaunch(true)}>
-              <IonIcon icon={receipt} slot="start" style={{ color: 'var(--tint)' }} />
+              <IonIcon aria-hidden icon={receipt} slot="start" style={{ color: 'var(--tint)' }} />
               <IonLabel color="primary">Terminei: lançar como gasto</IonLabel>
             </IonItem>
           </IonList>

@@ -28,7 +28,7 @@ export function SheetShell({ title, open, onClose, canSave, onSave, children }: 
 }) {
   return (
     // estilo "cartão" do iOS: a tela de trás recua e o cartão fecha arrastando para baixo
-    <IonModal isOpen={open} onDidDismiss={onClose} className="sheet"
+    <IonModal isOpen={open} onDidDismiss={onClose} className="sheet" aria-label={title}
       presentingElement={(document.querySelector('ion-tabs') as HTMLElement) ?? undefined}>
       <IonHeader>
         <IonToolbar>
@@ -123,7 +123,7 @@ export function ExpenseSheet({ open, onClose, preset }: {
         <IonListHeader>Jeito rápido</IonListHeader>
         <IonList inset className="list-inset">
           <IonItem lines="none">
-            <IonIcon icon={icons.flash} slot="start" style={{ color: 'var(--sys-orange)', marginRight: 12 }} />
+            <IonIcon aria-hidden icon={icons.flash} slot="start" style={{ color: 'var(--sys-orange)', marginRight: 12 }} />
             <IonInput aria-label="Digite o gasto" placeholder='Ex.: "mercado 45,90 ontem"' value={quick}
               onIonInput={(e) => onQuick(e.detail.value ?? '')} />
           </IonItem>
@@ -131,7 +131,7 @@ export function ExpenseSheet({ open, onClose, preset }: {
         <p className="footnote">Escreva do jeito que fala. O app entende o valor, a data e a categoria.</p>
         <div className="chips ui" style={{ marginTop: 10 }}>
           <button type="button" className="pill-btn" onClick={() => setScan(true)}>
-            <IonIcon icon={qrCode} />Ler QR da nota fiscal
+            <IonIcon aria-hidden icon={qrCode} />Ler QR da nota fiscal
           </button>
         </div>
         <QrScan open={scan} onClose={closeScan} onRead={onQr} />
@@ -169,7 +169,7 @@ export function ExpenseSheet({ open, onClose, preset }: {
           <button key={c.id} type="button" className={`chip ${cat === c.id ? 'on' : ''}`}
             style={cat === c.id ? { background: sysColor(c.color) } : undefined}
             onClick={() => { setCat(c.id); setCatTouched(true); }}>
-            <IonIcon icon={iconOf(c.icon)} style={{ color: cat === c.id ? '#fff' : sysColor(c.color) }} />{c.name}
+            <IonIcon aria-hidden icon={iconOf(c.icon)} style={{ color: cat === c.id ? '#fff' : sysColor(c.color) }} />{c.name}
           </button>
         ))}
       </div>
@@ -189,8 +189,8 @@ export function TaskSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [toast] = useIonToast();
 
   useEffect(() => {
-    if (open) { setTitle(''); setNotes(''); setKind('diaria'); setPeople([]); setRepeat(false); setRotate(false); }
-  }, [open]);
+    if (open) { setTitle(''); setNotes(''); setKind('diaria'); setPeople([me.id]); setRepeat(false); setRotate(false); }
+  }, [open, me.id]);
 
   const toggle = (id: string) => {
     if (!rotate) { setPeople([id]); return; }

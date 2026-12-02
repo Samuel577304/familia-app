@@ -17,6 +17,19 @@ const READS = ['members', 'categories', 'rules', 'expenses', 'tasks', 'scores', 
 const QKEY = 'familia.fila';
 const CKEY = 'familia.cache.';
 const FAM = 'familia.aparelho';
+const FKEY = 'familia.falhas';  // itens que o banco recusou: ficam aqui, com aviso, em vez de sumir
+
+const failed = (): Job[] => { try { return JSON.parse(localStorage.getItem(FKEY) ?? '[]'); } catch { return []; } };
+const setFailed = (q: Job[]) => { try { localStorage.setItem(FKEY, JSON.stringify(q)); } catch { /* cheio */ } ping(); };
+/** os "não enviados" voltam para a fila para tentar de novo */
+export function retryFailed() { const f = failed(); if (!f.length) return; setFailed([]); setQueue([...queue(), ...f]); retryHook(); }
+export function dropFailed() { setFailed([]); }
+let retryHook: () => void = () => {};
+
+/** erro de "sem internet" para ações que não entram na fila (concluir tarefa, pagar conta…) */
+export class NeedsInternet extends Error {
+  constructor() { super('Precisa de internet para isso. Tente de novo quando a conexão voltar.'); this.name = 'NeedsInternet'; }
+}
 
 const queue = (): Job[] => { try { return JSON.parse(localStorage.getItem(QKEY) ?? '[]'); } catch { return []; } };
 const setQueue = (q: Job[]) => { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch { /* cheio */ } ping(); };
@@ -37,7 +50,7 @@ export function useNetStatus() {
     addEventListener('online', force); addEventListener('offline', force);
     return () => { watchers.delete(force); removeEventListener('online', force); removeEventListener('offline', force); };
   }, []);
-  return { online: navigator.onLine, pending: queue().length };
+  return { online: navigator.onLine, pending: queue().length, failed: failed().length };
 }
 
 /* ---------- o que está na fila aparece nas listas ---------- */
@@ -95,13 +108,15 @@ export function withOffline(b: Backend): Backend {
         try { await call(j.kind, j.args); } catch (e) {
           if (isNetError(e)) break;
           // já enviado antes (mesmo id) ou recusado de vez: tira da fila para não travar o resto
-          if (!/duplicate key/i.test(String((e as Error).message))) console.error('fila: item descartado', j, e);
+          // recusado de vez: vai para "não enviados" (aviso na tela) em vez de sumir calado
+          if (!/duplicate key/i.test(String((e as Error).message))) { console.error('fila: item recusado', j, e); setFailed([...failed(), j]); }
         }
         setQueue(queue().filter((x) => x.id !== j.id));
         emit(TABLE[j.kind]);
       }
     } finally { flushing = false; }
   }
+  retryHook = () => { flush(); };
   addEventListener('online', () => { flush(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
   setTimeout(flush, 1500);
@@ -118,6 +133,12 @@ export function withOffline(b: Backend): Backend {
   }
 
   const w: Backend = { ...b };
+  // ações que não entram na fila: sem internet, o erro vem em português (e não "Failed to fetch")
+  for (const k of Object.keys(b) as (keyof Backend)[]) {
+    if (typeof b[k] !== 'function' || (READS as readonly string[]).includes(k) || ['start', 'subscribe'].includes(k)) continue;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (w as any)[k] = async (...args: unknown[]) => { try { return await call(k, args); } catch (e) { throw isNetError(e) ? new NeedsInternet() : e; } };
+  }
   for (const name of READS) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (w as any)[name] = async (...args: unknown[]) => {

@@ -1,23 +1,30 @@
-import { IonApp, IonIcon, IonLabel, IonRouterOutlet, IonSegment, IonSegmentButton, IonTabBar, IonTabButton, IonTabs, setupIonicReact } from '@ionic/react';
+import { IonApp, IonIcon, IonLabel, IonPage, IonRouterOutlet, IonSegment, IonSegmentButton, IonTabBar, IonTabButton, IonTabs, setupIonicReact, useIonToast } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { cart, cartOutline, cloudOfflineOutline, home, homeOutline, listCircle, listCircleOutline, settings, settingsOutline, wallet, walletOutline } from 'ionicons/icons';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Redirect, Route, useHistory, useLocation } from 'react-router-dom';
 import { GlobalSheets } from './components/Sheets';
 import { Wallpaper } from './components/Wallpaper';
 import { Welcome, welcomeSeen } from './components/Welcome';
 import { api } from './lib/api';
 import { applyTheme } from './lib/colors';
-import { useNetStatus } from './lib/offline';
+import { dropFailed, isNetError, retryFailed, useNetStatus } from './lib/offline';
 import { FamilyProvider, useFamily, type SheetKind } from './lib/store';
 import type { Member } from './lib/types';
-import Agenda from './pages/Agenda';
-import Ajustes from './pages/Ajustes';
-import Compras from './pages/Compras';
-import Gastos from './pages/Gastos';
 import { JoinPage, Loading, PickPage, PinPage } from './pages/Gate';
 import Home from './pages/Home';
-import Tarefas from './pages/Tarefas';
+
+// Suspense dentro de cada rota (o IonRouterOutlet precisa das rotas como filhas diretas)
+function page(load: () => Promise<{ default: React.ComponentType }>) {
+  const C = lazy(load);
+  return function LazyPage() { return <Suspense fallback={<IonPage />}><C /></Suspense>; };
+}
+// cada aba só baixa quando é aberta (o Início vem junto porque é a 1ª tela)
+const Agenda = page(() => import('./pages/Agenda'));
+const Ajustes = page(() => import('./pages/Ajustes'));
+const Compras = page(() => import('./pages/Compras'));
+const Gastos = page(() => import('./pages/Gastos'));
+const Tarefas = page(() => import('./pages/Tarefas'));
 
 setupIonicReact({ mode: 'ios', rippleEffect: false, swipeBackEnabled: true });
 
@@ -28,7 +35,15 @@ const BASE = import.meta.env.BASE_URL;
 
 /** aviso discreto quando não há internet */
 function NetPill() {
-  const { online, pending } = useNetStatus();
+  const { online, pending, failed } = useNetStatus();
+  if (online && !pending && failed) return (
+    <div className="net-pill glass fail" role="alert">
+      <IonIcon icon={cloudOfflineOutline} aria-hidden />
+      {failed === 1 ? '1 item não foi enviado' : `${failed} itens não foram enviados`}
+      <button type="button" onClick={retryFailed}>Tentar de novo</button>
+      <button type="button" onClick={dropFailed}>Descartar</button>
+    </div>
+  );
   if (online && !pending) return null;
   return (
     <div className="net-pill glass" role="status">
@@ -105,6 +120,16 @@ function Tabs() {
 }
 
 export default function App() {
+  const [toast] = useIonToast();
+  useEffect(() => {
+    const h = (e: PromiseRejectionEvent) => {
+      if ((e.reason as Error)?.name !== 'NeedsInternet') return;
+      e.preventDefault();
+      toast({ message: (e.reason as Error).message, duration: 2600, position: 'top' });
+    };
+    addEventListener('unhandledrejection', h);
+    return () => removeEventListener('unhandledrejection', h);
+  }, [toast]);
   const [joined, setJoined] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const [members, setMembers] = useState<Member[]>([]);
@@ -116,7 +141,10 @@ export default function App() {
   // 1ª vez desta pessoa neste aparelho, logo depois do PIN
   useEffect(() => { if (meId && !welcomeSeen(meId)) setWelcome(true); }, [meId]);
 
-  useEffect(() => { applyTheme('system', 'blue'); api.start().then(setJoined).catch((e) => setError(String(e.message ?? e))); }, []);
+  useEffect(() => { applyTheme('system', 'blue'); api.start().then(setJoined).catch((e) => {
+    console.error(e);
+    setError(isNetError(e) ? 'Sem internet. Conecte-se para entrar a primeira vez neste aparelho.' : 'Não consegui conectar. Tente de novo em instantes.');
+  }); }, []);
   useEffect(() => {
     if (!joined) return;
     const load = () => api.members().then(setMembers);
@@ -127,7 +155,7 @@ export default function App() {
   const switchPerson = () => { localStorage.removeItem(ME_KEY); setMeId(null); applyTheme('system', 'blue'); };
 
   let body;
-  if (error) body = <div style={{ padding: 32 }}>Não consegui conectar: {error}</div>;
+  if (error) body = <div style={{ padding: 32 }} role="alert">{error}</div>;
   else if (joined === null) body = <Loading />;
   else if (!joined) body = <JoinPage onJoined={() => setJoined(true)} />;
   else if (!members.length) body = <Loading />;

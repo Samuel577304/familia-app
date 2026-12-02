@@ -79,12 +79,12 @@ export function ContasView() {
       <div className="stat" style={{ margin: '12px 16px 0' }}>
         <div className="t">Divisão da casa</div>
         {owes.length === 0
-          ? <div className="v" style={{ fontSize: 20 }}>Tudo certo ✨</div>
+          ? <div className="v" style={{ fontSize: '1.25rem' }}>Tudo certo ✨</div>
           : owes.map((o) => (
             <div key={o.from + o.to} className="owe" style={{ marginTop: 10 }}>
               <Avatar m={byId(o.from)} size={26} />
               <span style={{ fontWeight: 600 }}>{byId(o.from)?.name}</span>
-              <IonIcon icon={arrowForward} className="arrow" />
+              <IonIcon aria-hidden icon={arrowForward} className="arrow" />
               <Avatar m={byId(o.to)} size={26} />
               <span style={{ flex: 1, fontWeight: 600 }}>{byId(o.to)?.name}</span>
               <b className="num">{money(o.amount)}</b>
@@ -96,7 +96,7 @@ export function ContasView() {
           </span>
         </div>
         <div className="chips ui" style={{ padding: 0, marginTop: 10 }}>
-          <button className="pill-btn" onClick={() => setEditSplit(true)}><IonIcon icon={pieChart} />Partes</button>
+          <button className="pill-btn" onClick={() => setEditSplit(true)}><IonIcon aria-hidden icon={pieChart} />Partes</button>
           {owes.map((o) => (
             <button key={'s' + o.from + o.to} className="pill-btn fill" onClick={() => settle(o)}>
               Acertar {byId(o.from)?.name?.split(' ')[0]}
@@ -114,7 +114,7 @@ export function ContasView() {
             return (
               <IonItem key={b.id} button detail={false} onClick={() => billActions(b)} lines={i === open.length - 1 ? 'none' : 'inset'}>
                 <span slot="start" className="sq" style={{ background: sysColor(c?.color ?? 'brown') }}>
-                  <IonIcon icon={b.fixed_id ? repeatIcon : iconOf(c?.icon ?? 'home')} />
+                  <IonIcon aria-hidden icon={b.fixed_id ? repeatIcon : iconOf(c?.icon ?? 'home')} />
                 </span>
                 <IonLabel>
                   <h2>{b.title}</h2>
@@ -135,7 +135,7 @@ export function ContasView() {
             return (
               <IonItemSliding key={f.id}>
                 <IonItem lines={i === arr.length - 1 ? 'none' : 'inset'}>
-                  <span slot="start" className="sq" style={{ background: sysColor(c?.color ?? 'teal') }}><IonIcon icon={calendar} /></span>
+                  <span slot="start" className="sq" style={{ background: sysColor(c?.color ?? 'teal') }}><IonIcon aria-hidden icon={calendar} /></span>
                   <IonLabel>
                     <h2>{f.title}</h2>
                     <p style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -311,7 +311,7 @@ export function BillSheet({ open, onClose, fixedMode }: { open: boolean; onClose
         {categories.map((c) => (
           <button key={c.id} type="button" className={`chip ${cat === c.id ? 'on' : ''}`}
             style={cat === c.id ? { background: sysColor(c.color) } : undefined} onClick={() => setCat(c.id)}>
-            <IonIcon icon={iconOf(c.icon)} style={{ color: cat === c.id ? '#fff' : sysColor(c.color) }} />{c.name}
+            <IonIcon aria-hidden icon={iconOf(c.icon)} style={{ color: cat === c.id ? '#fff' : sysColor(c.color) }} />{c.name}
           </button>
         ))}
       </div>
@@ -356,10 +356,10 @@ export function MetasView() {
     <>
       {list.length > 0 && <div className="stat" style={{ margin: '12px 16px 0' }}>
         <div className="t">Guardado nas metas</div>
-        <div className="v" style={{ fontSize: 34, letterSpacing: .37 }}>{money(total)}</div>
+        <div className="v" style={{ fontSize: '2.125rem', letterSpacing: .37 }}>{money(total)}</div>
       </div>}
       {list.length === 0
-        ? <div className="empty"><IonIcon icon={sparkles} />Crie uma meta no + (viagem, reserva, presente…).</div>
+        ? <div className="empty"><IonIcon aria-hidden icon={sparkles} />Crie uma meta no + (viagem, reserva, presente…).</div>
         : <IonList inset className="list-inset" style={{ marginTop: 16 }}>
           {list.map(({ g, saved, last, pct }, i) => (
             <IonItem key={g.id} button detail={false} lines={i === list.length - 1 ? 'none' : 'inset'} onClick={() => sheet({
@@ -380,7 +380,7 @@ export function MetasView() {
                 <div className="bar" style={{ ['--c' as string]: pct >= 1 ? 'var(--sys-green)' : 'var(--tint)', height: 8, borderRadius: 4 }}>
                   <i style={{ width: `${pct * 100}%` }} />
                 </div>
-                <p className="num" style={{ fontSize: 13, marginTop: 4 }}>
+                <p className="num" style={{ fontSize: '0.8125rem', marginTop: 4 }}>
                   {money(saved)} de {money(g.target)}
                   {last ? ` · ${byId(last.member_id)?.name} ${last.amount > 0 ? '+' : '−'}${money(Math.abs(last.amount))} ${timeAgo(last.created_at)}` : ''}
                 </p>
@@ -416,7 +416,7 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
       <IonListHeader>Ícone</IonListHeader>
       <div className="chips ui">
         {GOAL_EMOJIS.map((e) => (
-          <button key={e} className={`chip ${emoji === e ? 'on' : ''}`} style={{ fontSize: 22, padding: '6px 10px' }}
+          <button key={e} className={`chip ${emoji === e ? 'on' : ''}`} style={{ fontSize: '1.375rem', padding: '6px 10px' }}
             onClick={() => setEmoji(e)} aria-label={`Ícone ${e}`}>{e}</button>
         ))}
       </div>

@@ -76,7 +76,7 @@ export default function Tarefas() {
         <IonToolbar>
           <IonTitle>Tarefas</IonTitle>
           <IonButtons slot="end">
-            <IonButton onClick={() => openSheet('tarefa')} aria-label="Nova tarefa"><IonIcon icon={add} style={{ fontSize: 28 }} /></IonButton>
+            <IonButton onClick={() => openSheet('tarefa')} aria-label="Nova tarefa"><IonIcon aria-hidden icon={add} style={{ fontSize: 28 }} /></IonButton>
           </IonButtons>
         </IonToolbar>
         <IonToolbar>
@@ -89,7 +89,7 @@ export default function Tarefas() {
       </IonHeader>
       <IonContent fullscreen>
         {view === 'pendentes' && (groups.length === 0
-          ? <div className="empty"><IonIcon icon={checkmarkCircle} />Nenhuma tarefa pendente na família.</div>
+          ? <div className="empty"><IonIcon aria-hidden icon={checkmarkCircle} />Nenhuma tarefa pendente na família.</div>
           : groups.map(({ m, list }) => (
             <div key={m.id}>
               <IonListHeader>
@@ -105,14 +105,14 @@ export default function Tarefas() {
                       <IonItem button detail={false} onClick={() => actions(t)} lines={i === list.length - 1 ? 'none' : 'inset'}>
                         <span slot="start" style={{ marginRight: 12 }}><Avatar m={m} size={32} /></span>
                         <IonLabel>
-                          <h2>{t.title} {t.series_id && <IonIcon icon={repeatIcon} style={{ fontSize: 14, color: 'var(--label2)', verticalAlign: -2 }} />}</h2>
+                          <h2>{t.title} {t.series_id && <IonIcon aria-hidden icon={repeatIcon} style={{ fontSize: 14, color: 'var(--label2)', verticalAlign: -2 }} />}</h2>
                           <p>{t.kind === 'diaria' ? 'Diária' : 'Semanal'} · pedida por {byId(t.created_by)?.name ?? '—'}</p>
                         </IonLabel>
                         <span slot="end" className={`pill ${left < 3 * 3600_000 ? 'warn' : ''}`}>{dueLabel(t.due_at)}</span>
                       </IonItem>
                       <IonItemOptions side="end">
                         <IonItemOption color="success" expandable onClick={() => api.completeTask(t.id, me.id)}>
-                          <IonIcon slot="top" icon={checkmarkCircle} />Feita
+                          <IonIcon aria-hidden slot="top" icon={checkmarkCircle} />Feita
                         </IonItemOption>
                       </IonItemOptions>
                     </IonItemSliding>
@@ -164,7 +164,7 @@ export default function Tarefas() {
                     <span slot="start" style={{ marginRight: 12 }}><Avatar m={m} size={40} /></span>
                     <IonLabel>
                       <h2 style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        {m.name}{best && <IonIcon icon={trophy} style={{ color: 'var(--sys-yellow)' }} aria-label="Quem mais fez" />}
+                        {m.name}{best && <IonIcon aria-hidden icon={trophy} style={{ color: 'var(--sys-yellow)' }} aria-label="Quem mais fez" />}
                       </h2>
                       <div className="score" style={{ marginTop: 6 }}>
                         <div><b style={{ color: 'var(--sys-green)' }}>{s.feitas}</b><span>fez</span></div>

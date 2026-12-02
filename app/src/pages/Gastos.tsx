@@ -15,6 +15,7 @@ import { useFamily, useLive } from '../lib/store';
 import { BillSheet, ContasView, GoalSheet, MetasView } from './Casa';
 
 type View = 'gastos' | 'contas' | 'metas';
+const TITLES: Record<View, string> = { gastos: 'Gastos', contas: 'Contas', metas: 'Metas' };
 
 export default function Gastos() {
   const { me, members, byId, categories, catById, openSheet } = useFamily();
@@ -77,9 +78,9 @@ export default function Gastos() {
     <IonPage>
       <IonHeader translucent>
         <IonToolbar>
-          <IonTitle>Gastos</IonTitle>
+          <IonTitle>{TITLES[view]}</IonTitle>
           <IonButtons slot="end">
-            <IonButton onClick={onAdd} aria-label="Adicionar"><IonIcon icon={add} style={{ fontSize: 28 }} /></IonButton>
+            <IonButton onClick={onAdd} aria-label="Adicionar"><IonIcon aria-hidden icon={add} style={{ fontSize: 28 }} /></IonButton>
           </IonButtons>
         </IonToolbar>
         <IonToolbar>
@@ -92,16 +93,16 @@ export default function Gastos() {
       </IonHeader>
       <IonContent fullscreen>
         <IonHeader collapse="condense">
-          <IonToolbar><IonTitle size="large">Gastos</IonTitle></IonToolbar>
+          <IonToolbar><IonTitle size="large" role="heading" aria-level={1}>{TITLES[view]}</IonTitle></IonToolbar>
         </IonHeader>
 
         {view === 'contas' && <ContasView />}
         {view === 'metas' && <MetasView />}
         {view === 'gastos' && <>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px' }} className="ui">
-          <IonButton fill="clear" onClick={() => move(-1)} aria-label="Mês anterior"><IonIcon icon={chevronBack} /></IonButton>
-          <b style={{ fontSize: 17 }}>{monthName(ref)}</b>
-          <IonButton fill="clear" disabled={isThisMonth} onClick={() => move(1)} aria-label="Próximo mês"><IonIcon icon={chevronForward} /></IonButton>
+          <IonButton fill="clear" onClick={() => move(-1)} aria-label="Mês anterior"><IonIcon aria-hidden icon={chevronBack} /></IonButton>
+          <b style={{ fontSize: '1.0625rem' }}>{monthName(ref)}</b>
+          <IonButton fill="clear" disabled={isThisMonth} onClick={() => move(1)} aria-label="Próximo mês"><IonIcon aria-hidden icon={chevronForward} /></IonButton>
         </div>
 
         <div className="chips ui" style={{ flexWrap: 'nowrap', overflowX: 'auto', paddingBottom: 4 }}>
@@ -116,12 +117,12 @@ export default function Gastos() {
 
         <div className="stat" style={{ margin: '12px 16px 0' }}>
           <div className="t">{who ? `Total de ${byId(who)?.name}` : 'Total da família'}</div>
-          <div className="v" style={{ fontSize: 34, letterSpacing: .37 }}>{money(total)}</div>
+          <div className="v" style={{ fontSize: '2.125rem', letterSpacing: .37 }}>{money(total)}</div>
           {!who && (
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
               {members.map((m) => {
                 const v = (all ?? []).filter((e) => e.member_id === m.id).reduce((s, e) => s + e.amount, 0);
-                return <span key={m.id} className="s num" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13 }}>
+                return <span key={m.id} className="s num" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.8125rem' }}>
                   <i style={{ width: 8, height: 8, borderRadius: 4, background: sysColor(m.color) }} />{m.name} {money(v)}
                 </span>;
               })}
@@ -134,8 +135,9 @@ export default function Gastos() {
             <div className="t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <IonIcon icon={trendingUp} aria-hidden />Previsão
             </div>
-            <div style={{ fontSize: 17, marginTop: 4 }}>Nesse ritmo, o mês fecha em <b className="num">{money(fc.total)}</b></div>
-            {fc.limits > 0 && (
+            {!fc.ready && <div className="s" style={{ marginTop: 4 }}>A previsão aparece a partir do dia 7, quando já dá para ver o seu ritmo.</div>}
+            {fc.ready && <div style={{ fontSize: '1.0625rem', marginTop: 4 }}>Nesse ritmo, o mês fecha em <b className="num">{money(fc.total)}</b></div>}
+            {fc.ready && fc.limits > 0 && (
               <div className="s num" style={{ marginTop: 4, color: fc.diff > 0 ? 'var(--sys-red)' : 'var(--sys-green)' }}>
                 {fc.diff > 0 ? `${money(fc.diff)} acima` : `${money(-fc.diff)} abaixo`} da soma dos limites ({money(fc.limits)})
               </div>
@@ -147,7 +149,7 @@ export default function Gastos() {
           <IonList inset className="list-inset" style={{ marginTop: 16 }}>
             {subs.map((s, i) => (
               <IonItem key={s.key} lines={i === subs.length - 1 ? 'none' : 'inset'}>
-                <span slot="start" className="sq" style={{ background: 'var(--sys-teal)' }}><IonIcon icon={helpCircle} /></span>
+                <span slot="start" className="sq" style={{ background: 'var(--sys-teal)' }}><IonIcon aria-hidden icon={helpCircle} /></span>
                 <IonLabel className="ion-text-wrap">
                   <h2>Ainda usa {s.title}?</h2>
                   <p>{money(s.amount)} todo mês desde {monthShort(s.since)}.</p>
@@ -171,7 +173,7 @@ export default function Gastos() {
               const near = limit && !over && pct >= 0.8;
               return (
                 <IonItem key={c.id} lines={i === byCat.length - 1 ? 'none' : 'inset'}>
-                  <span slot="start" className="sq" style={{ background: sysColor(c.color) }}><IonIcon icon={iconOf(c.icon)} /></span>
+                  <span slot="start" className="sq" style={{ background: sysColor(c.color) }}><IonIcon aria-hidden icon={iconOf(c.icon)} /></span>
                   <IonLabel>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <span>{c.name}</span>
@@ -180,7 +182,7 @@ export default function Gastos() {
                     <div className="bar" style={{ ['--c' as string]: over ? 'var(--sys-red)' : near ? 'var(--sys-orange)' : sysColor(c.color) }}>
                       <i style={{ width: `${Math.min(100, pct * 100)}%` }} />
                     </div>
-                    {limit && <p style={{ fontSize: 12, marginTop: 4 }}>
+                    {limit && <p style={{ fontSize: '0.75rem', marginTop: 4 }}>
                       {over ? `Passou ${money(sum - limit)} do limite` : `${Math.round(pct * 100)}% do limite de ${money(limit)}`}
                     </p>}
                   </IonLabel>
@@ -205,7 +207,7 @@ export default function Gastos() {
                   <IonItemSliding key={e.id} disabled={e.member_id !== me.id}>
                     <IonItem lines={i === items.length - 1 ? 'none' : 'inset'}>
                       <span slot="start" className="sq" style={{ background: sysColor(c?.color ?? 'gray') }}>
-                        <IonIcon icon={iconOf(c?.icon ?? 'ellipsis-horizontal')} />
+                        <IonIcon aria-hidden icon={iconOf(c?.icon ?? 'ellipsis-horizontal')} />
                       </span>
                       <IonLabel>
                         <h2>{e.note || c?.name || 'Gasto'}</h2>

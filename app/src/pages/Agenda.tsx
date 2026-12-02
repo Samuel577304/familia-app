@@ -24,7 +24,7 @@ export function EventRow({ e, d, last, onClick }: { e: FamilyEvent; d: Date; las
   return (
     <IonItem button={!!onClick} detail={false} onClick={onClick} lines={last ? 'none' : 'inset'}>
       <span slot="start" className="sq" style={{ background: bday ? 'var(--sys-pink)' : 'var(--sys-indigo)' }}>
-        <IonIcon icon={bday ? gift : calendar} />
+        <IonIcon aria-hidden icon={bday ? gift : calendar} />
       </span>
       <IonLabel>
         <h2>{bday ? `Aniversário de ${e.title}` : e.title}</h2>
@@ -64,12 +64,12 @@ export default function Agenda() {
           <IonButtons slot="start"><IonBackButton defaultHref="/inicio" text="Início" /></IonButtons>
           <IonTitle>Agenda</IonTitle>
           <IonButtons slot="end">
-            <IonButton onClick={() => setSheet('novo')} aria-label="Novo na agenda"><IonIcon icon={add} style={{ fontSize: 28 }} /></IonButton>
+            <IonButton onClick={() => setSheet('novo')} aria-label="Novo na agenda"><IonIcon aria-hidden icon={add} style={{ fontSize: 28 }} /></IonButton>
           </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen>
-        <IonHeader collapse="condense"><IonToolbar><IonTitle size="large">Agenda</IonTitle></IonToolbar></IonHeader>
+        <IonHeader collapse="condense"><IonToolbar><IonTitle size="large" role="heading" aria-level={1}>Agenda</IonTitle></IonToolbar></IonHeader>
         {section('Compromissos', comp, 'Nada marcado.')}
         {section('Aniversários', bdays, 'Nenhum aniversário ainda.')}
         <p className="footnote">Todo mundo recebe um aviso no dia, às 8h. Compromisso com hora avisa também 1 hora antes. Arraste para a esquerda para apagar.</p>
@@ -131,7 +131,7 @@ export function EventSheet({ open, event, onClose }: { open: boolean; event: Fam
         <IonListHeader>Jeito rápido</IonListHeader>
         <IonList inset className="list-inset">
           <IonItem lines="none">
-            <IonIcon icon={flash} slot="start" style={{ color: 'var(--sys-orange)', marginRight: 12 }} />
+            <IonIcon aria-hidden icon={flash} slot="start" style={{ color: 'var(--sys-orange)', marginRight: 12 }} />
             <IonInput aria-label="Digite o compromisso" placeholder='Ex.: "dentista quinta 15h"' value={quick}
               onIonInput={(e) => onQuick(e.detail.value ?? '')} />
           </IonItem>

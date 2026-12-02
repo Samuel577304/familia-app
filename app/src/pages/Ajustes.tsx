@@ -142,19 +142,19 @@ export default function Ajustes() {
     <IonPage>
       <IonHeader translucent><IonToolbar><IonTitle>Ajustes</IonTitle></IonToolbar></IonHeader>
       <IonContent fullscreen>
-        <IonHeader collapse="condense"><IonToolbar><IonTitle size="large">Ajustes</IonTitle></IonToolbar></IonHeader>
+        <IonHeader collapse="condense"><IonToolbar><IonTitle size="large" role="heading" aria-level={1}>Ajustes</IonTitle></IonToolbar></IonHeader>
 
         <IonList inset className="list-inset">
           <IonItem lines="none">
             <span slot="start" style={{ margin: '10px 14px 10px 0' }}><Avatar m={me} size={60} /></span>
-            <IonLabel><h1 style={{ fontSize: 22, fontWeight: 600 }}>{me.name}</h1><p>Este aparelho</p></IonLabel>
+            <IonLabel><h1 style={{ fontSize: '1.375rem', fontWeight: 600 }}>{me.name}</h1><p>Este aparelho</p></IonLabel>
           </IonItem>
         </IonList>
 
         <IonListHeader><IonLabel>Avatar</IonLabel></IonListHeader>
         <div className="chips ui">
           {EMOJIS.map((e) => (
-            <button key={e} className={`chip ${me.emoji === e ? 'on' : ''}`} style={{ fontSize: 22, padding: '6px 10px' }}
+            <button key={e} className={`chip ${me.emoji === e ? 'on' : ''}`} style={{ fontSize: '1.375rem', padding: '6px 10px' }}
               onClick={() => set({ emoji: e })} aria-label={`Avatar ${e}`}>{e}</button>
           ))}
         </div>
@@ -181,7 +181,7 @@ export default function Ajustes() {
         <IonListHeader><IonLabel>Família</IonLabel></IonListHeader>
         <IonList inset className="list-inset">
           <IonItem button lines="none" onClick={whereIs}>
-            <span slot="start" className="sq" style={{ background: 'var(--sys-green)' }}><IonIcon icon={locationIcon} /></span>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-green)' }}><IonIcon aria-hidden icon={locationIcon} /></span>
             <IonLabel>Onde está?</IonLabel>
             <IonLabel slot="end" color="medium">Life360</IonLabel>
           </IonItem>
@@ -192,20 +192,20 @@ export default function Ajustes() {
         <IonList inset className="list-inset">
           {calLink ? (<>
             <IonItem button detail={false} href={webcal}>
-              <span slot="start" className="sq" style={{ background: 'var(--sys-gray)' }}><IonIcon icon={logoApple} /></span>
-              <IonLabel>Adicionar ao iPhone</IonLabel>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-gray)' }}><IonIcon aria-hidden icon={logoApple} /></span>
+              <IonLabel>{isIOS() ? 'Adicionar ao iPhone' : 'Adicionar ao calendário do celular'}</IonLabel>
             </IonItem>
             <IonItem button detail={false} href={google} target="_blank" rel="noopener noreferrer">
-              <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon icon={logoGoogle} /></span>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon aria-hidden icon={logoGoogle} /></span>
               <IonLabel>Adicionar ao Google Agenda</IonLabel>
             </IonItem>
             <IonItem button lines="none" disabled={calBusy} onClick={renewCal}>
-              <span slot="start" className="sq" style={{ background: 'var(--sys-orange)' }}><IonIcon icon={refresh} /></span>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-orange)' }}><IonIcon aria-hidden icon={refresh} /></span>
               <IonLabel>Gerar novo link</IonLabel>
             </IonItem>
           </>) : (
             <IonItem button lines="none" disabled={calBusy} onClick={() => makeCal(false)}>
-              <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon icon={calendar} /></span>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon aria-hidden icon={calendar} /></span>
               <IonLabel>Criar meu link do calendário</IonLabel>
               <IonLabel slot="end" color="medium">{calBusy ? 'Criando…' : ''}</IonLabel>
             </IonItem>
@@ -221,7 +221,7 @@ export default function Ajustes() {
         <IonListHeader><IonLabel>Cópia de segurança</IonLabel></IonListHeader>
         <IonList inset className="list-inset">
           <IonItem button lines="none" disabled={exporting} onClick={doExport}>
-            <span slot="start" className="sq" style={{ background: 'var(--sys-teal)' }}><IonIcon icon={cloudDownload} /></span>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-teal)' }}><IonIcon aria-hidden icon={cloudDownload} /></span>
             <IonLabel>Exportar planilha</IonLabel>
             <IonLabel slot="end" color="medium">{exporting ? 'Gerando…' : '.xlsx'}</IonLabel>
           </IonItem>
@@ -234,20 +234,20 @@ export default function Ajustes() {
         <IonListHeader><IonLabel>Conta</IonLabel></IonListHeader>
         <IonList inset className="list-inset">
           <IonItem button onClick={changePin}>
-            <span slot="start" className="sq" style={{ background: 'var(--sys-gray)' }}><IonIcon icon={keypad} /></span>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-gray)' }}><IonIcon aria-hidden icon={keypad} /></span>
             <IonLabel>Trocar PIN</IonLabel>
           </IonItem>
           <IonItem button disabled={pushBusy || !push || !['ligado', 'desligado'].includes(push)} onClick={togglePush}>
-            <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon icon={notifications} /></span>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-red)' }}><IonIcon aria-hidden icon={notifications} /></span>
             <IonLabel>Notificações</IonLabel>
             <IonLabel slot="end" color="medium">{push ? (push === 'ligado' ? 'Ligadas · desligar' : pushText[push]) : '…'}</IonLabel>
           </IonItem>
           <IonItem button onClick={openWelcome}>
-            <span slot="start" className="sq" style={{ background: 'var(--sys-indigo)' }}><IonIcon icon={helpCircle} /></span>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-indigo)' }}><IonIcon aria-hidden icon={helpCircle} /></span>
             <IonLabel>Como funciona</IonLabel>
           </IonItem>
           <IonItem button lines="none" onClick={switchPerson}>
-            <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon icon={people} /></span>
+            <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}><IonIcon aria-hidden icon={people} /></span>
             <IonLabel>Trocar de pessoa</IonLabel>
           </IonItem>
         </IonList>
@@ -257,12 +257,12 @@ export default function Ajustes() {
         <IonList inset className="list-inset">
           {devices.map((d, i) => (
             <IonItem key={d.id} lines={i === devices.length - 1 ? 'none' : undefined}>
-              <span slot="start" className="sq" style={{ background: 'var(--sys-green)' }}><IonIcon icon={phonePortrait} /></span>
+              <span slot="start" className="sq" style={{ background: 'var(--sys-green)' }}><IonIcon aria-hidden icon={phonePortrait} /></span>
               <IonLabel>
                 <h3>{d.label ?? 'Aparelho'}{d.is_me ? ' · este aparelho' : ''}</h3>
                 <p>Entrou em {new Date(d.joined_at).toLocaleDateString('pt-BR')} · usado {timeAgo(d.last_seen)}</p>
               </IonLabel>
-              <button slot="end" className="plain" style={{ color: 'var(--sys-red)', background: 'none', border: 0, fontSize: 15 }}
+              <button slot="end" className="plain" style={{ color: 'var(--sys-red)', background: 'none', border: 0, fontSize: '0.9375rem' }}
                 onClick={() => removeDevice(d)}>Remover</button>
             </IonItem>
           ))}

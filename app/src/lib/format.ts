@@ -54,14 +54,18 @@ export function parseQuick(text: string, rules: { keyword: string; category_id: 
   if (/\sontem\s/i.test(rest)) { date = addDays(date, -1); rest = rest.replace(/\sontem\s/i, ' '); }
   else if (/\santeontem\s/i.test(rest)) { date = addDays(date, -2); rest = rest.replace(/\santeontem\s/i, ' '); }
   rest = rest.replace(/\shoje\s/i, ' ');
-  const m = rest.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i);
+  // todos os números do texto; "1.234" é mil duzentos e trinta e quatro, "12,50" tem centavos
+  const nums = [...rest.matchAll(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/gi)];
+  // vale o número com vírgula (é o preço); sem vírgula, o último ("2 pães 12" = 12)
+  const m = nums.find((x) => x[1].includes(',')) ?? nums[nums.length - 1];
   let amount: number | null = null;
   if (m) {
-    const raw = m[1].includes(',') ? m[1].replace(/\./g, '').replace(',', '.') : m[1];
+    const raw = m[1].includes(',') ? m[1].replace(/\./g, '').replace(',', '.')
+      : /^\d{1,3}(\.\d{3})+$/.test(m[1]) ? m[1].replace(/\./g, '') : m[1];
     amount = Number(raw);
     rest = rest.replace(m[0], ' ');
   }
-  const note = rest.replace(/\s+/g, ' ').trim();
+  const note = rest.replace(/\s+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase());
   const words = note.split(' ').map(strip);
   const rule = rules.find((r) => words.includes(r.keyword));
   return { amount, note, date: isoDate(date), categoryId: rule?.category_id ?? null };

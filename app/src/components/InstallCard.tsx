@@ -15,7 +15,7 @@ export function InstallCard() {
     <IonList inset className="list-inset install-card" style={{ marginTop: 16 }}>
       <IonItem lines="none">
         <span slot="start" className="sq" style={{ background: 'var(--sys-blue)' }}>
-          <IonIcon icon={ios ? shareOutline : downloadOutline} />
+          <IonIcon aria-hidden icon={ios ? shareOutline : downloadOutline} />
         </span>
         <IonLabel className="ion-text-wrap">
           <h3 style={{ fontWeight: 600 }}>Instale o app</h3>

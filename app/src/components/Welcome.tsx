@@ -1,5 +1,6 @@
 import { IonButton, IonContent, IonIcon, IonModal } from '@ionic/react';
 import { cart, checkmarkDone, notifications, wallet } from 'ionicons/icons';
+import { isIOS } from '../lib/push';
 import type { Member } from '../lib/types';
 
 const KEY = (id: string) => `familia.welcome.${id}`;
@@ -14,7 +15,7 @@ const ROWS = [
   { icon: cart, color: 'var(--sys-orange)', title: 'Compras e mural',
     text: 'Uma lista de compras compartilhada e recados para todo mundo.' },
   { icon: notifications, color: 'var(--sys-red)', title: 'Notificações',
-    text: 'Ative em Ajustes. No iPhone, só funcionam com o app na Tela de Início.' },
+    text: isIOS() ? 'Ative em Ajustes. No iPhone, só funcionam com o app na Tela de Início.' : 'Ative em Ajustes, para saber na hora quando alguém mandar algo.' },
 ];
 
 /** tela "Boas-vindas" no estilo da Apple: 1ª vez de cada pessoa em cada aparelho, e em Ajustes > Como funciona */
@@ -28,7 +29,7 @@ export function Welcome({ me, open, onClose }: { me: Member; open: boolean; onCl
           <div className="welcome-rows">
             {ROWS.map((r) => (
               <div key={r.title} className="welcome-row">
-                <span className="sq welcome-sq" style={{ background: r.color }}><IonIcon icon={r.icon} /></span>
+                <span className="sq welcome-sq" style={{ background: r.color }}><IonIcon aria-hidden icon={r.icon} /></span>
                 <div><h3>{r.title}</h3><p>{r.text}</p></div>
               </div>
             ))}
